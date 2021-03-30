@@ -1,0 +1,16 @@
+{
+  "extends": ["airbnb", "prettier"],
+  "rules": {
+    "no-shadow": "off",
+    "no-script-url": "off",
+    "linebreak-style": "off",
+    "no-console": "off",
+    "semi": ["error", "always"],
+    "import/order": "off"
+  },
+  "parserOptions": {
+    "ecmaFeatures": {
+      "legacyDecorators": true
+    }
+  }
+}
