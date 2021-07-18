@@ -7,7 +7,7 @@ console.log('crypto-bot running:');
 (async function main() {
   try {
     // subscribeBitkubOrderBook(76, onBitkubOrderbookChange);
-    subscribeBinanceOrderBook('btcusdt', onBinanceOrderbookChange);
+    // subscribeBinanceOrderBook('btcusdt', onBinanceOrderbookChange);
   } catch (error) {
     console.log(error);
   }
