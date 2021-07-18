@@ -27,6 +27,7 @@
     "start": "node ./dist/index.js"
   },
   "dependencies": {
+    "binance-api-node": "^0.11.5",
     "crypto-js": "^4.0.0",
     "dotenv": "^10.0.0",
     "isomorphic-unfetch": "^3.1.0",
