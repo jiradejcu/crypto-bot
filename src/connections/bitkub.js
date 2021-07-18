@@ -1,0 +1,135 @@
+import CryptoJS from 'crypto-js';
+import { getJson, postJson } from '../helpers/api';
+
+require('dotenv').config();
+const WebSocket = require('ws');
+
+export const REST_ENDPOINT = 'https://api.bitkub.com';
+export const WS_ENDPOINT = 'wss://api.bitkub.com/websocket-api';
+export const secureHeader = { 'X-BTK-APIKEY': process.env.BITKUB_APIKEY };
+
+export function signPayload(payload) {
+  const ts = new Date().getTime();
+  const sig = CryptoJS.HmacSHA256(
+    JSON.stringify({ ...payload, ts }),
+    process.env.BITKUB_APISECRET,
+  ).toString(CryptoJS.enc.Hex);
+
+  return { ...payload, ts, sig };
+}
+
+/**
+Sample Response:
+{
+  "error": 0,
+  "result": [
+    {
+      "id": 1,
+      "symbol": "THB_BTC",
+      "info": "Thai Baht to Bitcoin"
+    },
+    {
+      "id": 2,
+      "symbol": "THB_ETH",
+      "info": "Thai Baht to Ethereum"
+    }
+  ]
+}
+ */
+export async function getSymbols() {
+  const url = `${REST_ENDPOINT}/api/market/symbols`;
+  const response = await getJson(url);
+  return response;
+}
+
+/**
+Sample Response:
+{
+  "error": 0,
+  "result": {
+    "THB": 188379.27,
+    "BTC": 8.90397323,
+    "ETH": 10.1
+  }
+}
+ */
+export async function getWallet() {
+  const response = await postJson(
+    `${REST_ENDPOINT}/api/market/wallet`,
+    signPayload({}),
+    secureHeader,
+  );
+  if (response.error !== 0) {
+    throw Error('Cannot get wallet balance');
+  }
+
+  return response.result;
+}
+
+/**
+Sample Response:
+{
+  "error": 0,
+  "result": {
+    "id": 0, // order id
+    "hash": "test", // test hash
+    "typ": "limit", // order type
+    "amt": 1.00000000, // selling amount
+    "rat": 15000, // rate
+    "fee": 37.5, // fee
+    "cre": 37.5, // fee credit used
+    "rec": 15000, // amount to receive
+    "ts": 1533834844 // timestamp
+  }
+}
+ */
+export async function placeAsk(sym, amt, rat, typ) {
+  const url =
+    process.env.BITKUB_ENABLE_TESTMODE === 'true'
+      ? `${REST_ENDPOINT}/api/market/place-ask-test`
+      : `${REST_ENDPOINT}/api/market/place-ask`;
+  const response = await postJson(url, { sym, amt, rat, typ }, secureHeader);
+  if (response.error !== 0) {
+    throw Error('Cannot place ask');
+  }
+  return response.result;
+}
+
+/**
+Sample Response:
+{
+  "error": 0
+}
+ */
+export async function cancelOrder(orderHash) {
+  const url = `${REST_ENDPOINT}/api/market/cancel-order`;
+  const response = await postJson(url, signPayload({ hash: orderHash }), secureHeader);
+  if (response.error !== 0) {
+    throw Error(`Cannot cancel order with hash ${orderHash}`);
+  }
+  return response.result;
+}
+
+/**
+Sample Response:
+{
+   "error": 0,
+   "result": "BYGoc1Pt81s1ouhZD095UtMdwWU2ZU0tVPYZSZ22WPU8GcMC9jOldV3e9aBJoDWLsfqxWH8jkZYI9ID4EZeeueEFNDL1OznPcS0z1Da19sSF0MlBbqpgT3TQpyp2oea9"
+}
+ */
+export async function getWstoken() {
+  const url = `${REST_ENDPOINT}/api/market/wstoken`;
+  const response = await postJson(url, signPayload({}), secureHeader);
+
+  return response.result;
+}
+
+export function subscribeOrderBook(symbolId, callback) {
+  const url = `${WS_ENDPOINT}/orderbook/${symbolId}`;
+  const ws = new WebSocket(url);
+  ws.on('open', async () => {
+    const wstoken = await getWstoken();
+    ws.send(wstoken);
+  });
+  ws.on('message', callback);
+}
