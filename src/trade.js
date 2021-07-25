@@ -60,6 +60,7 @@ export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
   const { order } = orderInfo[coinName];
   if (order.hash && (order.amt !== amt || order.rat !== rat)) {
     await cancelOrder(order.hash);
+    orderInfo[coinName].order = undefined;
   }
   try {
     const { bkSymbol, balance } = constant[coinName];
@@ -158,6 +159,21 @@ export function getBinanceOrderbookChangeHandler(coinName) {
   };
 }
 
-export function onAskOrderMatch(data) {
+export function onAskOrderMatch(symbol, parsed) {
   // Place-Bid at match.amount at market price
+  console.log(symbol);
+  console.log(parsed);
+}
+
+export function getOrderMatchListener(coinName) {
+  return function orderMatchListener(data) {
+    const parsed = JSON.parse(data);
+    console.log(parsed);
+    if (orderInfo[coinName].order) {
+      const { id } = orderInfo[coinName].order;
+      if (id === parsed.sid) {
+        onAskOrderMatch(coinName, parsed);
+      }
+    }
+  };
 }

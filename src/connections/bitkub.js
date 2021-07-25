@@ -134,3 +134,9 @@ export function subscribeOrderBook(symbolId, callback) {
   });
   ws.on('message', callback);
 }
+
+export function subscribeTradeStream(symbol, callback) {
+  const url = `${WS_ENDPOINT}/market.trade.${symbol}`;
+  const ws = new WebSocket(url);
+  ws.on('message', callback);
+}
