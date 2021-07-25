@@ -1,14 +1,8 @@
 {
-  "BTC":{
+  "BTC": {
     "coinName": "BTC",
     "bkSymbolId": 1,
     "bkSymbol": "THB_BTC",
     "binanceSymbol": "BTCUSDT"
-  },
-  "ALPHA": {
-    "coinName": "ALPHA",
-    "bkSymbolId": 76,
-    "bkSymbol": "THB_KUB",
-    "binanceSymbol": "ALPHAUSDT"
   }
 }

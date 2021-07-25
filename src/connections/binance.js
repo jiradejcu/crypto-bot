@@ -10,7 +10,6 @@ const client = Binance({
 export async function getWallet() {
   let result = await client.accountCoins();
   result = result.filter((coin) => coin.free > 0);
-  console.log(result);
   return result;
 }
 

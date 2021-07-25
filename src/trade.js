@@ -1,3 +1,4 @@
+import { placeBid } from './connections/binance';
 import { cancelOrder, placeAsk } from './connections/bitkub';
 import constant from './constant.json';
 
@@ -74,6 +75,7 @@ export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
     console.log(error);
   }
 }
+
 export function getBitkubOrderbookChangeHandler(coinName) {
   return async function onBitkubOrderbookChangeHandler(change) {
     // Update latest order book to orderInfo
@@ -132,49 +134,63 @@ export function formatBinanceOrder({ price, quantity }) {
 }
 
 export function getBinanceOrderbookChangeHandler(coinName) {
-  return function onBinanceOrderbookChange(change) {
+  return async function onBinanceOrderbookChange(change) {
     // Update latest order book to orderInfo
     const { bidDepth, askDepth } = change;
     orderInfo[coinName].binanceBidOrders = bidDepth.map((bid) => formatBinanceOrder(bid));
     orderInfo[coinName].binanceAskOrders = askDepth.map((ask) => formatBinanceOrder(ask));
 
-    // console.log(orderInfo[coinName]);
-    // console.log(change.askDepth);
-    // Calculate amount that still has x% margin
-    // Compare new sale price/amount with existing orders
-    // If differ from existing order
-    // 1. Cancel order
-    // 2. Place-Ask symbol, price, amount
-    // const orderInfo = orderInfos[data.symbol];
-    // console.log(orderInfo);
-    // console.log(data);
-    // if (data.askDepth.length > 0) {
-    //   const sellPrice = data.askDepth[0].price;
-    //   if (orderInfo.currentTradeAmount < orderInfo.targetTradeAmount) {
-    //     const tradeAmount = orderInfo.targetTradeAmount;
-    //     orderInfo.currentTradeAmount += tradeAmount;
-    //     console.log(`submit sell order transaction : ${orderInfo.currentTradeAmount}`);
-    //   }
-    // }
-    // console.log(data);
+    let tradedAtHighestBid = false;
+    if (orderInfo[coinName].bkBidOrders.length > 0) {
+      // Check if selling at highest bk bid rate and buying at lowest binance rate will make profit
+      const { rate: askRate, amount: availAmount } = orderInfo[coinName].bkBidOrders[0];
+      // Must not bid higher than this rate in order to get target profit margin
+      const maxBidRateLimit = askRate * (1 - profitMargin);
+
+      // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
+      const tradeAmount = calculateTradeAmount(
+        maxBidRateLimit,
+        orderInfo[coinName].binanceAskOrders,
+      );
+      if (tradeAmount > 0) {
+        tradedAtHighestBid = true;
+        await placeBitkubOrder(coinName, Math.min(availAmount, tradeAmount), askRate, 'limit');
+      }
+    }
+    if (!tradedAtHighestBid && orderInfo[coinName].bkAskOrders.length > 0) {
+      const { rate: askRate } = orderInfo[coinName].bkAskOrders[0];
+      const discountedAskRate = askRate - 0.01;
+      const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
+      // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
+      const tradeAmount = calculateTradeAmount(
+        maxBidRateLimit,
+        orderInfo[coinName].binanceAskOrders,
+      );
+      if (tradeAmount > 0) {
+        await placeBitkubOrder(coinName, tradeAmount, discountedAskRate, 'limit');
+      }
+    }
   };
 }
 
-export function onAskOrderMatch(symbol, parsed) {
+export function onAskOrderMatch(coinName, parsed) {
   // Place-Bid at match.amount at market price
-  console.log(symbol);
-  console.log(parsed);
+  const { binanceSymbol } = constant[coinName];
+  const { amt, rat } = parsed;
+  console.log(binanceSymbol);
+  console.log(amt);
+  console.log(Number(rat) / USDTHB);
+  placeBid(binanceSymbol, amt, Number(rat) / USDTHB, 'LIMIT');
 }
 
 export function getOrderMatchListener(coinName) {
   return function orderMatchListener(data) {
     const parsed = JSON.parse(data);
-    console.log(parsed);
     if (orderInfo[coinName].order) {
       const { id } = orderInfo[coinName].order;
-      if (id === parsed.sid) {
-        onAskOrderMatch(coinName, parsed);
-      }
+      // if (id === parsed.sid) {
+      onAskOrderMatch(coinName, parsed);
+      // }
     }
   };
 }
