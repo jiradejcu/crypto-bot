@@ -38,7 +38,7 @@ function calculateTradeAmount(targetRate, askOrders) {
   // eslint-disable-next-line no-plusplus
   for (let i = 0; i < askOrders.length; i++) {
     const { rate, amount } = askOrders[i];
-    console.log(`Ask Order ${i} rate ${rate.toFixed(2)} amount ${amount.toFixed(6)}`);
+    // console.log(`Ask Order ${i} rate ${rate.toFixed(2)} amount ${amount.toFixed(6)}`);
     if (typeof averageAskRate === 'undefined') {
       averageAskRate = rate;
     } else {
@@ -95,11 +95,9 @@ function formatBinanceOrder({ price, quantity }) {
 async function placeBinanceOrder(coinName, amt, rat, type = 'MARKET') {
   const { binanceSymbol } = trackedCoin[coinName];
   const price = Number(rat) / USDTHB;
-  console.log(binanceSymbol);
-  console.log(amt);
-  console.log(price);
-  console.log(`Place Binance bid order : ${coinName}`);
-  const result = await placeBid(binanceSymbol, amt, price, type);
+  const amount = Number(amt.toFixed(6));
+  console.log(`Place Binance bid order : ${binanceSymbol} ${amount}@${price}`);
+  const result = await placeBid(binanceSymbol, amount, price, type);
   console.log(result);
 }
 
