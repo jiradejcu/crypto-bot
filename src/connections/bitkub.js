@@ -86,10 +86,11 @@ Sample Response:
 export async function placeAsk(sym, amt, rat, typ) {
   const url =
     process.env.BITKUB_ENABLE_TESTMODE === 'true'
-      ? `${REST_ENDPOINT}/api/market/place-ask-test`
+      ? `${REST_ENDPOINT}/api/market/place-ask/test`
       : `${REST_ENDPOINT}/api/market/place-ask`;
-  const response = await postJson(url, { sym, amt, rat, typ }, secureHeader);
+  const response = await postJson(url, signPayload({ sym, amt, rat, typ }), secureHeader);
   if (response.error !== 0) {
+    console.log(response);
     throw Error('Cannot place ask');
   }
   return response.result;

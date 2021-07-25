@@ -1,4 +1,5 @@
 import { cancelOrder, placeAsk } from './connections/bitkub';
+import constant from './constant.json';
 
 const profitMargin = 0.01;
 const USDTHB = 32;
@@ -64,15 +65,15 @@ export function formatBitkubOrder([vol, rate, amount]) {
   };
 }
 
-export async function placeBitkubOrder(sym, amt, rat, type = 'limit') {
-  const { order } = orderInfo[sym];
+export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
+  const { order } = orderInfo[coinName];
   if (order.hash && (order.amt !== amt || order.rat !== rat)) {
     await cancelOrder(order.hash);
   }
   try {
-    const result = await placeAsk(sym, amt, rat, type);
-    console.log(result);
-    orderInfo[sym].order = result;
+    const { bkSymbol } = constant[coinName];
+    const result = await placeAsk(bkSymbol, amt, rat, type);
+    orderInfo[coinName].order = result;
   } catch (error) {
     console.log(error);
   }
@@ -91,6 +92,7 @@ export function getBitkubOrderbookChangeHandler(coinName) {
       orderInfo[coinName].bkAskOrders = askOrders.map((order) => formatBitkubOrder(order));
     }
 
+    let tradedAtHighestBid = false;
     if (orderInfo[coinName].bkBidOrders.length > 0) {
       // Check if selling at highest bk bid rate and buying at lowest binance rate will make profit
       const { rate: askRate, availAmount } = orderInfo[coinName].bkBidOrders[0];
@@ -103,19 +105,23 @@ export function getBitkubOrderbookChangeHandler(coinName) {
         orderInfo[coinName].binanceAskOrders,
       );
       if (tradeAmount > 0) {
+        tradedAtHighestBid = true;
         await placeBitkubOrder(coinName, Math.min(availAmount, tradeAmount), askRate, 'limit');
       }
     }
-
-    // else {
-    //   // Get lower ask price
-    //   const lowestAsk = getBitkubLowestAskPrice(data);
-    //   // Calculate sale price
-    //   const targetBidPrice = (lowestAsk - 0.01) * (1 - profitMargin);
-
-    //   // Calculate amount that still has x% margin
-    //   targetTradeAmount = calculateTradeAmount(targetBidPrice, orderInfos[symbol].askOrders);
-    // }
+    if (!tradedAtHighestBid && orderInfo[coinName].bkAskOrders.length > 0) {
+      const { rate: askRate } = orderInfo[coinName].bkAskOrders[0];
+      const discountedAskRate = askRate - 0.01;
+      const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
+      // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
+      const tradeAmount = calculateTradeAmount(
+        maxBidRateLimit,
+        orderInfo[coinName].binanceAskOrders,
+      );
+      if (tradeAmount > 0) {
+        await placeBitkubOrder(coinName, tradeAmount, discountedAskRate, 'limit');
+      }
+    }
   };
 }
 
