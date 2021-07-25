@@ -7,8 +7,9 @@ const USDTHB = 32.0;
 
 const orderInfo = {};
 
-export function initOrderInfo(coinName, bkBalance, binanceBalance) {
+export function initOrderInfo(coinName, coinInfo, bkBalance, binanceBalance) {
   orderInfo[coinName] = {
+    coinInfo,
     bkBalance,
     bkBidOrders: [],
     bkAskOrders: [],

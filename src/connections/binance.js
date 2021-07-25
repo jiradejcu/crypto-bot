@@ -7,6 +7,11 @@ const client = Binance({
   apiSecret: process.env.BINANCE_APISECRET,
 });
 
+export async function getExchangeInfo() {
+  const result = await client.exchangeInfo();
+  return result;
+}
+
 export async function getWallet() {
   let result = await client.accountCoins();
   result = result.filter((coin) => coin.free > 0);

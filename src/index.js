@@ -4,10 +4,12 @@ import {
   subscribeTradeStream as subscribeBitkubTradeStream,
 } from './connections/bitkub';
 import {
+  getExchangeInfo as getBinanceExchangeInfo,
   getWallet as getBinanceWallet,
   subscribeOrderBook as subscribeBinanceOrderBook,
 } from './connections/binance';
 import {
+  // logOrderInfo,
   getBinanceOrderbookChangeHandler,
   getBitkubOrderbookChangeHandler,
   getOrderMatchListener,
@@ -20,13 +22,16 @@ console.log('crypto-bot running:');
   try {
     const bkWallet = await getBitkubWallet();
     const binanceWallet = await getBinanceWallet();
+    const binanceExchangeInfo = await getBinanceExchangeInfo();
 
     Object.keys(trackedCoin).forEach((coinName) => {
       const { bkSymbolId, bkSymbol, binanceSymbol } = trackedCoin[coinName];
       const bkBalance = bkWallet[coinName];
       const binanceWalletItem = binanceWallet.find((item) => item.coin === coinName);
       const binanceBalance = binanceWalletItem ? binanceWalletItem.free : 0;
-      initOrderInfo(coinName, bkBalance, binanceBalance);
+      const coinInfo = binanceExchangeInfo.symbols.find((item) => item.symbol === binanceSymbol);
+      initOrderInfo(coinName, coinInfo, bkBalance, binanceBalance);
+      // logOrderInfo();
       subscribeBitkubOrderBook(bkSymbolId, getBitkubOrderbookChangeHandler(coinName));
       subscribeBitkubTradeStream(bkSymbol, getOrderMatchListener(coinName));
       subscribeBinanceOrderBook(binanceSymbol, getBinanceOrderbookChangeHandler(coinName));
