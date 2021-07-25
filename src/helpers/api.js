@@ -43,7 +43,6 @@ const fetchOption = {
 };
 
 export async function postJson(url, jsonBody, customHeader = {}) {
-  console.log(createHeader(customHeader));
   const response = await fetch(url, {
     method: 'POST',
     headers: createHeader(customHeader),

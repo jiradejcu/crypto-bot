@@ -1,21 +1,29 @@
 import {
-  getSymbols,
-  getWallet,
-  placeAsk,
+  getWallet as getBitkubWallet,
   subscribeOrderBook as subscribeBitkubOrderBook,
 } from './connections/bitkub';
 import { subscribeOrderBook as subscribeBinanceOrderBook } from './connections/binance';
 import {
   getBinanceOrderbookChangeHandler,
   getBitkubOrderbookChangeHandler,
-  onBinanceOrderbookChange,
+  initOrderInfo,
+  logOrderInfo,
 } from './trade';
-import trackCoin from './constant.json';
+import trackedCoin from './constant.json';
 
 console.log('crypto-bot running:');
 (async function main() {
   try {
-    Object.values(trackCoin).forEach(({ coinName, bkSymbolId, binanceSymbolId }) => {
+    const wallet = await getBitkubWallet();
+    const allTrackedCoinNames = Object.keys(trackedCoin);
+    Object.entries(wallet).forEach(([coinName, balance]) => {
+      if (allTrackedCoinNames.includes(coinName)) {
+        initOrderInfo(coinName, balance);
+      }
+    });
+    // logOrderInfo();
+
+    Object.values(trackedCoin).forEach(({ coinName, bkSymbolId, binanceSymbolId }) => {
       subscribeBitkubOrderBook(bkSymbolId, getBitkubOrderbookChangeHandler(coinName));
       subscribeBinanceOrderBook(binanceSymbolId, getBinanceOrderbookChangeHandler(coinName));
     });

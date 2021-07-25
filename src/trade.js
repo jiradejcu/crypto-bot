@@ -4,20 +4,15 @@ import constant from './constant.json';
 const profitMargin = 0.01;
 const USDTHB = 32;
 
-const orderInfo = {
-  ALPHA: {
+const orderInfo = {};
+
+export function initOrderInfo(coinName, balance) {
+  orderInfo[coinName] = {
+    balance,
     bkBidOrders: [],
     bkAskOrders: [],
-    binanceAskOrders: [
-      {
-        rate: 100,
-        amount: 10,
-      },
-      {
-        rate: 101,
-        amount: 8,
-      },
-    ],
+    binanceBidOrders: [],
+    binanceAskOrders: [],
     order: {
       // sym,
       // amt,
@@ -25,16 +20,12 @@ const orderInfo = {
       // typ,
       // hash,
     },
-    targetTradeAmount: 0.000001,
-    targetTradePrice: 10,
-    currentTradeAmount: 0,
-    currentTradePrice: 0,
-  },
-  ETHUSDT: {
-    targetTradeAmount: 0.000001,
-    currentTradeAmount: 0,
-  },
-};
+  };
+}
+
+export function logOrderInfo() {
+  console.log(orderInfo);
+}
 
 // Calculate amount to buy from existing askOrders arrays that still has average price not higher than targetPrice
 // TODO: Handle partial ask order match
@@ -71,9 +62,12 @@ export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
     await cancelOrder(order.hash);
   }
   try {
-    const { bkSymbol } = constant[coinName];
-    const result = await placeAsk(bkSymbol, amt, rat, type);
-    orderInfo[coinName].order = result;
+    const { bkSymbol, balance } = constant[coinName];
+    if (balance > 0) {
+      // Cannot place ask more than available balance
+      const result = await placeAsk(bkSymbol, Math.min(amt, balance), rat, type);
+      orderInfo[coinName].order = result;
+    }
   } catch (error) {
     console.log(error);
   }
@@ -95,7 +89,7 @@ export function getBitkubOrderbookChangeHandler(coinName) {
     let tradedAtHighestBid = false;
     if (orderInfo[coinName].bkBidOrders.length > 0) {
       // Check if selling at highest bk bid rate and buying at lowest binance rate will make profit
-      const { rate: askRate, availAmount } = orderInfo[coinName].bkBidOrders[0];
+      const { rate: askRate, amount: availAmount } = orderInfo[coinName].bkBidOrders[0];
       // Must not bid higher than this rate in order to get target profit margin
       const maxBidRateLimit = askRate * (1 - profitMargin);
 
