@@ -12,7 +12,6 @@ import {
   getBitkubOrderbookChangeHandler,
   getOrderMatchListener,
   initOrderInfo,
-  logOrderInfo,
 } from './trade';
 import trackedCoin from './constant.json';
 
@@ -21,8 +20,6 @@ console.log('crypto-bot running:');
   try {
     const bkWallet = await getBitkubWallet();
     const binanceWallet = await getBinanceWallet();
-    // const result = await placeBinanceBid('BTCUSDT', 0.0004, 28000, 'MARKET');
-    // logOrderInfo();
 
     Object.keys(trackedCoin).forEach((coinName) => {
       const { bkSymbolId, bkSymbol, binanceSymbol } = trackedCoin[coinName];
