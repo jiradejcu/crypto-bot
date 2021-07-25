@@ -150,9 +150,9 @@ export function getBitkubOrderbookChangeHandler(coinName) {
 export function getBinanceOrderbookChangeHandler(coinName) {
   return async (change) => {
     console.log(`On Binance order changed : ${coinName}`);
-    const { bidDepth, askDepth } = change;
-    orderInfo[coinName].binanceBidOrders = bidDepth.map((bid) => formatBinanceOrder(bid));
-    orderInfo[coinName].binanceAskOrders = askDepth.map((ask) => formatBinanceOrder(ask));
+    const { bids, asks } = change;
+    orderInfo[coinName].binanceBidOrders = bids.map((bid) => formatBinanceOrder(bid));
+    orderInfo[coinName].binanceAskOrders = asks.map((ask) => formatBinanceOrder(ask));
     onOrderBookChangeHandler(coinName);
   };
 }

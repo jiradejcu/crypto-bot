@@ -13,12 +13,12 @@ export async function getWallet() {
   return result;
 }
 
-export function subscribeOrderBook(symbolId, callback) {
-  client.ws.depth(symbolId, callback);
+export function subscribeOrderBook(symbol, callback) {
+  client.ws.partialDepth({ symbol, level: 20 }, callback);
 }
 
-export function subscribeTrade(symbolId, callback) {
-  client.ws.aggTrades([symbolId], callback);
+export function subscribeTrade(symbol, callback) {
+  client.ws.aggTrades([symbol], callback);
 }
 
 /**
