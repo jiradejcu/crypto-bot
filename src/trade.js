@@ -6,11 +6,12 @@ const USDTHB = 32;
 
 const orderInfo = {};
 
-export function initOrderInfo(coinName, balance) {
+export function initOrderInfo(coinName, bkBalance, binanceBalance) {
   orderInfo[coinName] = {
-    balance,
+    bkBalance,
     bkBidOrders: [],
     bkAskOrders: [],
+    binanceBalance,
     binanceBidOrders: [],
     binanceAskOrders: [],
     order: {
@@ -63,10 +64,10 @@ export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
     orderInfo[coinName].order = undefined;
   }
   try {
-    const { bkSymbol, balance } = constant[coinName];
-    if (balance > 0) {
+    const { bkSymbol, bkBalance } = constant[coinName];
+    if (bkBalance > 0) {
       // Cannot place ask more than available balance
-      const result = await placeAsk(bkSymbol, Math.min(amt, balance), rat, type);
+      const result = await placeAsk(bkSymbol, Math.min(amt, bkBalance), rat, type);
       orderInfo[coinName].order = result;
     }
   } catch (error) {
