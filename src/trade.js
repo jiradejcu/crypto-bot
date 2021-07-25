@@ -1,9 +1,13 @@
-const profitMargin = 0.01;
-const symbol = 'BTCUSDT';
+import { cancelOrder, placeAsk } from './connections/bitkub';
 
-const orderInfos = {
-  BTCUSDT: {
-    askOrders: [
+const profitMargin = 0.01;
+const USDTHB = 32;
+
+const orderInfo = {
+  ALPHA: {
+    bkBidOrders: [],
+    bkAskOrders: [],
+    binanceAskOrders: [
       {
         rate: 100,
         amount: 10,
@@ -13,6 +17,13 @@ const orderInfos = {
         amount: 8,
       },
     ],
+    order: {
+      // sym,
+      // amt,
+      // rat,
+      // typ,
+      // hash,
+    },
     targetTradeAmount: 0.000001,
     targetTradePrice: 10,
     currentTradeAmount: 0,
@@ -24,89 +35,127 @@ const orderInfos = {
   },
 };
 
-export function getBitkubHighestBidPrice(data) {
-  return 19;
-}
-export function getBitkubLowestAskPrice(data) {
-  return 20;
-}
-
 // Calculate amount to buy from existing askOrders arrays that still has average price not higher than targetPrice
 // TODO: Handle partial ask order match
-export function calculateTradeAmount(targetPrice, askOrders) {
-  let amount = 0;
-  let averageAskPrice;
+export function calculateTradeAmount(targetRate, askOrders) {
+  let accumAmount = 0;
+  let averageAskRate;
   // eslint-disable-next-line no-plusplus
   for (let i = 0; i < askOrders.length; i++) {
-    if (typeof averageAskPrice === 'undefined') {
-      averageAskPrice = askOrders[i].rate;
+    const { rate, amount } = askOrders[i];
+    if (typeof averageAskRate === 'undefined') {
+      averageAskRate = rate;
     } else {
-      averageAskPrice =
-        (averageAskPrice * amount + askOrders[i].rate * askOrders[i].amount) /
-        (amount + askOrders[i].amount);
+      averageAskRate = (averageAskRate * accumAmount + rate * amount) / (accumAmount + amount);
     }
-    if (averageAskPrice > targetPrice) {
-      return amount;
+    if (averageAskRate > targetRate) {
+      return accumAmount;
     }
-    amount += askOrders[i].amount;
+    accumAmount += amount;
   }
-  return amount;
+  return accumAmount;
 }
 
-export function onBitkubOrderbookChange(data) {
-  // If this is askchanged do nothing
-  if (data.event === 'askschanged') {
-    return;
+export function formatBitkubOrder([vol, rate, amount]) {
+  return {
+    vol, // vol
+    rate, // rate
+    amount, // amount
+  };
+}
+
+export async function placeBitkubOrder(sym, amt, rat, type = 'limit') {
+  const { order } = orderInfo[sym];
+  if (order.hash && (order.amt !== amt || order.rat !== rat)) {
+    await cancelOrder(order.hash);
   }
-  // Get lower ask price
-  const highestBid = getBitkubHighestBidPrice(data);
-  // Calculate sale price
-  const targetBidPrice = highestBid * (1 - profitMargin);
-
-  // Calculate amount that still has x% margin
-  let targetTradeAmount = calculateTradeAmount(targetBidPrice, orderInfos[symbol].askOrders);
-
-  if (targetTradeAmount > 0) {
-    // Save targetTradePrice and targetTradeAmount
-    orderInfos[symbol].targetTradePrice = targetTradePrice;
-    orderInfos[symbol].targetTradeAmount = targetTradeAmount;
-    // Compare new sale price/amount with existing orders
-    if (
-      targetTradePrice !== orderInfos[symbol].currentTradePrice ||
-      targetTradeAmount !== orderInfos[symbol].currentTradeAmount
-    ) {
-      // If differ from existing order
-      // 1. Cancel order
-      // 2. Place-Ask symbol, price, amount
+  try {
+    const result = await placeAsk(sym, amt, rat, type);
+    console.log(result);
+    orderInfo[sym].order = result;
+  } catch (error) {
+    console.log(error);
+  }
+}
+export function getBitkubOrderbookChangeHandler(coinName) {
+  return async function onBitkubOrderbookChangeHandler(change) {
+    // Update latest order book to orderInfo
+    const { event, data } = JSON.parse(change);
+    if (event === 'bidschanged') {
+      orderInfo[coinName].bkBidOrders = data.map((order) => formatBitkubOrder(order));
+    } else if (event === 'askschanged') {
+      orderInfo[coinName].bkAskOrders = data.map((order) => formatBitkubOrder(order));
+    } else {
+      const [, bidOrders, askOrders] = data;
+      orderInfo[coinName].bkBidOrders = bidOrders.map((order) => formatBitkubOrder(order));
+      orderInfo[coinName].bkAskOrders = askOrders.map((order) => formatBitkubOrder(order));
     }
-  } else {
-    // Get lower ask price
-    const lowestAsk = getBitkubLowestAskPrice(data);
-    // Calculate sale price
-    const targetBidPrice = (lowestAsk - 0.01) * (1 - profitMargin);
 
+    if (orderInfo[coinName].bkBidOrders.length > 0) {
+      // Check if selling at highest bk bid rate and buying at lowest binance rate will make profit
+      const { rate: askRate, availAmount } = orderInfo[coinName].bkBidOrders[0];
+      // Must not bid higher than this rate in order to get target profit margin
+      const maxBidRateLimit = askRate * (1 - profitMargin);
+
+      // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
+      const tradeAmount = calculateTradeAmount(
+        maxBidRateLimit,
+        orderInfo[coinName].binanceAskOrders,
+      );
+      if (tradeAmount > 0) {
+        await placeBitkubOrder(coinName, Math.min(availAmount, tradeAmount), askRate, 'limit');
+      }
+    }
+
+    // else {
+    //   // Get lower ask price
+    //   const lowestAsk = getBitkubLowestAskPrice(data);
+    //   // Calculate sale price
+    //   const targetBidPrice = (lowestAsk - 0.01) * (1 - profitMargin);
+
+    //   // Calculate amount that still has x% margin
+    //   targetTradeAmount = calculateTradeAmount(targetBidPrice, orderInfos[symbol].askOrders);
+    // }
+  };
+}
+
+export function formatBinanceOrder({ price, quantity }) {
+  const thbprice = Number(price) * USDTHB;
+  const nquantity = Number(quantity);
+  return {
+    vol: thbprice * nquantity, // vol
+    rate: thbprice, // rate
+    amount: Number(quantity), // amount
+  };
+}
+
+export function getBinanceOrderbookChangeHandler(coinName) {
+  return function onBinanceOrderbookChange(change) {
+    // Update latest order book to orderInfo
+    const { bidDepth, askDepth } = change;
+    orderInfo[coinName].binanceBidOrders = bidDepth.map((bid) => formatBinanceOrder(bid));
+    orderInfo[coinName].binanceAskOrders = askDepth.map((ask) => formatBinanceOrder(ask));
+
+    // console.log(orderInfo[coinName]);
+    // console.log(change.askDepth);
     // Calculate amount that still has x% margin
-    targetTradeAmount = calculateTradeAmount(targetBidPrice, orderInfos[symbol].askOrders);
-  }
-}
-
-export function onBinanceOrderbookChange(data) {
-  // Calculate amount that still has x% margin
-  // Compare new sale price/amount with existing orders
-  // If differ from existing order
-  // 1. Cancel order
-  // 2. Place-Ask symbol, price, amount
-  const orderInfo = orderInfos[data.symbol];
-  console.log(orderInfo);
-  console.log(data);
-  if (data.askDepth.length > 0) {
-    const sellPrice = data.askDepth[0].price;
-    if (orderInfo.currentTradeAmount < orderInfo.targetTradeAmount) {
-      const tradeAmount = orderInfo.targetTradeAmount;
-      orderInfo.currentTradeAmount += tradeAmount;
-      console.log(`submit sell order transaction : ${orderInfo.currentTradeAmount}`);
-    }
-  }
+    // Compare new sale price/amount with existing orders
+    // If differ from existing order
+    // 1. Cancel order
+    // 2. Place-Ask symbol, price, amount
+    // const orderInfo = orderInfos[data.symbol];
+    // console.log(orderInfo);
+    // console.log(data);
+    // if (data.askDepth.length > 0) {
+    //   const sellPrice = data.askDepth[0].price;
+    //   if (orderInfo.currentTradeAmount < orderInfo.targetTradeAmount) {
+    //     const tradeAmount = orderInfo.targetTradeAmount;
+    //     orderInfo.currentTradeAmount += tradeAmount;
+    //     console.log(`submit sell order transaction : ${orderInfo.currentTradeAmount}`);
+    //   }
+    // }
+    // console.log(data);
+  };
 }
 
 export function onAskOrderMatch(data) {
