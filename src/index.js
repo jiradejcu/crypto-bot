@@ -10,6 +10,8 @@ import {
 } from './connections/binance';
 import {
   // logOrderInfo,
+  // placeBitkubOrder,
+  // placeBinanceOrder,
   getBinanceOrderbookChangeHandler,
   getBitkubOrderbookChangeHandler,
   getOrderMatchListener,

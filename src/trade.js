@@ -62,7 +62,7 @@ function formatBitkubOrder([vol, rate, amount]) {
   };
 }
 
-async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
+export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
   const { order } = orderInfo[coinName];
   if (order.hash && (order.amt !== amt || order.rat !== rat)) {
     console.log(`Cancel Bitkub ask order : ${coinName}`);
@@ -92,10 +92,18 @@ function formatBinanceOrder({ price, quantity }) {
   };
 }
 
-async function placeBinanceOrder(coinName, amt, rat, type = 'MARKET') {
+function roundLotSize(coinName, amt) {
+  const { coinInfo } = orderInfo[coinName];
+  const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
+  const decimal = Math.log10(1 / Number(lotSize.stepSize));
+  const amount = Number(amt.toFixed(decimal));
+  return amount;
+}
+
+export async function placeBinanceOrder(coinName, amt, rat, type = 'MARKET') {
   const { binanceSymbol } = trackedCoin[coinName];
   const price = Number(rat) / USDTHB;
-  const amount = Number(amt.toFixed(6));
+  const amount = roundLotSize(coinName, amt);
   console.log(`Place Binance bid order : ${binanceSymbol} ${amount}@${price}`);
   const result = await placeBid(binanceSymbol, amount, price, type);
   console.log(result);
