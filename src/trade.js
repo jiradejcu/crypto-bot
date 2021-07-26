@@ -16,13 +16,7 @@ export function initOrderInfo(coinName, coinInfo, bkBalance, binanceBalance) {
     binanceBalance,
     binanceBidOrders: [],
     binanceAskOrders: [],
-    order: {
-      // sym,
-      // amt,
-      // rat,
-      // typ,
-      // hash,
-    },
+    order: undefined,
   };
 }
 
@@ -64,7 +58,7 @@ function formatBitkubOrder([vol, rate, amount]) {
 
 export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
   const { order } = orderInfo[coinName];
-  if (order.hash && (order.amt !== amt || order.rat !== rat)) {
+  if (order && (order.amt !== amt || order.rat !== rat)) {
     console.log(`Cancel Bitkub ask order : ${coinName}`);
     await cancelOrder(order.hash);
     orderInfo[coinName].order = undefined;
@@ -167,11 +161,13 @@ export function getBinanceOrderbookChangeHandler(coinName) {
 export function getOrderMatchListener(coinName) {
   return async (data) => {
     console.log(`On order matched : ${coinName}`);
-    const parsed = JSON.parse(data);
-    // Place match amount bid at market price on cheaper side
     if (orderInfo[coinName].order) {
-      const { amt, rat } = parsed;
-      await placeBinanceOrder(coinName, amt, rat);
+      const { sid, amt, rat } = JSON.parse(data);
+      const { id } = orderInfo[coinName].order;
+      if (id === sid) {
+        // Place match amount bid at market price on cheaper side
+        await placeBinanceOrder(coinName, amt, rat);
+      }
     }
   };
 }
