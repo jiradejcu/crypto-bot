@@ -64,11 +64,12 @@ export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
     orderInfo[coinName].order = undefined;
   }
   try {
-    const { bkSymbol, bkBalance } = trackedCoin[coinName];
+    const { bkSymbol } = trackedCoin[coinName];
+    const { bkBalance } = orderInfo[coinName];
     if (bkBalance > 0) {
-      // Cannot place ask more than available balance
-      console.log(`Place Bitkub ask order : ${coinName}`);
-      const result = await placeAsk(bkSymbol, Math.min(amt, bkBalance), rat, type);
+      const adjustedAmount = Math.min(amt, bkBalance);
+      console.log(`Place Bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
+      const result = await placeAsk(bkSymbol, adjustedAmount, rat, type);
       orderInfo[coinName].order = result;
     }
   } catch (error) {
@@ -111,7 +112,7 @@ async function onOrderBookChangeHandler(coinName) {
     // Must not bid higher than this rate in order to get target profit margin
     const maxBidRateLimit = askRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
-    console.log(`Test highest bid rate : ${askRate} => ${maxBidRateLimit}`);
+    console.log(`Test highest bid rate : ${askRate.toFixed(2)} => ${maxBidRateLimit.toFixed(2)}`);
     const tradeAmount = calculateTradeAmount(maxBidRateLimit, orderInfo[coinName].binanceAskOrders);
     if (tradeAmount > 0) {
       tradedAtHighestBid = true;
@@ -123,7 +124,7 @@ async function onOrderBookChangeHandler(coinName) {
     const discountedAskRate = askRate - 0.01;
     const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
-    console.log(`Test discounted lowest ask rate : ${discountedAskRate} => ${maxBidRateLimit}`);
+    console.log(`Test discounted lowest ask rate : ${discountedAskRate.toFixed(2)} => ${maxBidRateLimit.toFixed(2)}`);
     const tradeAmount = calculateTradeAmount(maxBidRateLimit, orderInfo[coinName].binanceAskOrders);
     if (tradeAmount > 0) {
       await placeBitkubOrder(coinName, tradeAmount, discountedAskRate, 'limit');
@@ -151,6 +152,7 @@ export function getBitkubOrderbookChangeHandler(coinName) {
 export function getBinanceOrderbookChangeHandler(coinName) {
   return async (change) => {
     console.log(`On Binance order changed : ${coinName}`);
+    console.log(`Format Binance order at USDTHB rate: ${USDTHB}`);
     const { bids, asks } = change;
     orderInfo[coinName].binanceBidOrders = bids.map((bid) => formatBinanceOrder(bid));
     orderInfo[coinName].binanceAskOrders = asks.map((ask) => formatBinanceOrder(ask));
