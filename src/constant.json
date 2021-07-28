@@ -1,14 +1,16 @@
 {
   "BTC": {
-    "subscribe": false,
-    "coinName": "BTC",
+    "trade": false,
     "bkSymbol": "THB_BTC",
     "binanceSymbol": "BTCUSDT"
   },
   "ALPHA": {
-    "subscribe": true,
-    "coinName": "ALPHA",
+    "trade": true,
     "bkSymbol": "THB_ALPHA",
     "binanceSymbol": "ALPHAUSDT"
+  },
+  "USDT": {
+    "trade": false,
+    "bkSymbol": "THB_USDT"
   }
 }
