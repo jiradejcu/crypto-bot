@@ -1,13 +1,22 @@
-import { placeBid } from './connections/binance';
-import { cancelOrder, placeAsk } from './connections/bitkub';
+import {
+  cancelOrder as cancelBinanceOrder,
+  placeBid as placeBinanceBid,
+  placeAsk as placeBinanceAsk,
+} from './connections/binance';
+import {
+  cancelOrder as cancelBitkubOrder,
+  placeBid as placeBitkubBid,
+  placeAsk as placeBitkubAsk,
+} from './connections/bitkub';
 import trackedCoin from './constant.json';
 
 const maxTradingAmount = 10;
 let currentTradingAmount = 0;
-let isPlacingBitkubOrder = false;
+let isPlacingAskOrder = false;
 const orderMatchQueue = [];
 const profitMargin = 0.01;
 const USDTHB = 32.77;
+const isBitkubPremium = true;
 
 const orderInfo = {};
 
@@ -70,12 +79,20 @@ function roundLotSize(coinName, amt) {
   return amount;
 }
 
-export async function placeBinanceOrder(coinName, amt, rat, type = 'MARKET') {
-  const { binanceSymbol } = trackedCoin[coinName];
-  const price = Number(rat) / USDTHB;
-  const amount = roundLotSize(coinName, amt);
-  console.log(`Place Binance bid order : ${binanceSymbol} ${amount}@${price}`);
-  const result = await placeBid(binanceSymbol, amount, price, type);
+export async function placeBidOrder(coinName, amt, rat, type = 'market') {
+  const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
+  let result;
+  if (isBitkubPremium) {
+    const price = Number(rat) / USDTHB;
+    const amount = roundLotSize(coinName, amt);
+    console.log(`Place binance bid order : ${binanceSymbol} ${amount}@${price}`);
+    result = await placeBinanceBid(binanceSymbol, amount, price, type.toUpperCase());
+  } else {
+    const price = Number(rat);
+    const amount = roundLotSize(coinName, amt);
+    console.log(`Place bitkub bid order : ${bkSymbol} ${amount}@${price}`);
+    result = await placeBitkubBid(bkSymbol, amount, price, type);
+  }
   console.log(result);
 }
 
@@ -97,37 +114,49 @@ async function checkOrderMatchQueue(coinName) {
         // Place match amount bid at market price on cheaper side
         orderInfo[coinName].order = undefined;
         // eslint-disable-next-line no-await-in-loop
-        await placeBinanceOrder(coinName, amt, rat);
+        await placeBidOrder(coinName, amt, rat);
       }
     }
   }
 }
 
-export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
+export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   const { order } = orderInfo[coinName];
   if (order && (order.amt !== amt || order.rat !== rat)) {
-    console.log(`Cancel Bitkub ask order : ${coinName}`);
     const { hash } = order;
     currentTradingAmount -= order.amt;
     orderInfo[coinName].order = undefined;
-    await cancelOrder(hash);
+    if (isBitkubPremium) {
+      console.log(`Cancel bitkub ask order : ${coinName}`);
+      await cancelBitkubOrder(hash);
+    } else {
+      console.log(`Cancel binance ask order : ${coinName}`);
+      await cancelBinanceOrder(coinName);
+    }
   }
   try {
-    const { bkSymbol } = trackedCoin[coinName];
-    const { bkBalance } = orderInfo[coinName];
-    if (bkBalance > 0) {
+    const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
+    const { bkBalance, binanceBalance } = orderInfo[coinName];
+    const balance = isBitkubPremium ? bkBalance : binanceBalance;
+    if (balance > 0) {
       const adjustedAmount = Math.min(
         maxTradingAmount - currentTradingAmount,
-        Math.min(amt, bkBalance),
+        Math.min(amt, balance),
       );
       if (adjustedAmount === 0) return;
-      console.log(`Place Bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
       currentTradingAmount += adjustedAmount;
-      isPlacingBitkubOrder = true;
-      const result = await placeAsk(bkSymbol, adjustedAmount, rat, type);
-      console.log(`Bitkub ask order has been placed`);
+      isPlacingAskOrder = true;
+      let result;
+      if (isBitkubPremium) {
+        console.log(`Place bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
+        result = await placeBitkubAsk(bkSymbol, adjustedAmount, rat, type);
+      } else {
+        console.log(`Place binance ask order : ${coinName} for ${adjustedAmount}@${rat}`);
+        result = await placeBinanceAsk(binanceSymbol, adjustedAmount, rat, type);
+      }
+      console.log(`Ask order has been placed`);
       console.log(result);
-      isPlacingBitkubOrder = false;
+      isPlacingAskOrder = false;
       orderInfo[coinName].order = result;
       checkOrderMatchQueue(coinName);
     }
@@ -136,23 +165,40 @@ export async function placeBitkubOrder(coinName, amt, rat, type = 'limit') {
   }
 }
 
+function getBookOrders(coinName) {
+  if (isBitkubPremium) {
+    return {
+      highExchangeBidOrders: orderInfo[coinName].bkBidOrders,
+      highExchangeAskOrders: orderInfo[coinName].bkAskOrders,
+      lowExchangeAskOrder: orderInfo[coinName].binanceAskOrders,
+    };
+  }
+  return {
+    highExchangeBidOrders: orderInfo[coinName].binanceBidOrders,
+    highExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
+    lowExchangeAskOrder: orderInfo[coinName].bkAskOrders,
+  };
+}
+
 async function onOrderBookChangeHandler(coinName) {
   let tradedAtHighestBid = false;
-  if (orderInfo[coinName].bkBidOrders.length > 0) {
+  const { highExchangeBidOrders, highExchangeAskOrders, lowExchangeAskOrder } =
+    getBookOrders(coinName);
+  if (highExchangeBidOrders.length > 0) {
     // Check if selling at highest bk bid rate and buying at lowest binance rate will make profit
-    const { rate: askRate, amount: availAmount } = orderInfo[coinName].bkBidOrders[0];
+    const { rate: askRate, amount: availAmount } = highExchangeBidOrders[0];
     // Must not bid higher than this rate in order to get target profit margin
     const maxBidRateLimit = askRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
     console.log(`Test highest bid rate : ${askRate.toFixed(2)} => ${maxBidRateLimit.toFixed(2)}`);
-    const tradeAmount = calculateTradeAmount(maxBidRateLimit, orderInfo[coinName].binanceAskOrders);
+    const tradeAmount = calculateTradeAmount(maxBidRateLimit, lowExchangeAskOrder);
     if (tradeAmount > 0) {
       tradedAtHighestBid = true;
-      await placeBitkubOrder(coinName, Math.min(availAmount, tradeAmount), askRate, 'limit');
+      await placeAskOrder(coinName, Math.min(availAmount, tradeAmount), askRate, 'limit');
     }
   }
-  if (!tradedAtHighestBid && orderInfo[coinName].bkAskOrders.length > 0) {
-    const { rate: askRate } = orderInfo[coinName].bkAskOrders[0];
+  if (!tradedAtHighestBid && highExchangeAskOrders.length > 0) {
+    const { rate: askRate } = highExchangeAskOrders[0];
     const discountedAskRate = askRate - 0.01;
     const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
@@ -161,9 +207,9 @@ async function onOrderBookChangeHandler(coinName) {
         2,
       )} => ${maxBidRateLimit.toFixed(2)}`,
     );
-    const tradeAmount = calculateTradeAmount(maxBidRateLimit, orderInfo[coinName].binanceAskOrders);
+    const tradeAmount = calculateTradeAmount(maxBidRateLimit, lowExchangeAskOrder);
     if (tradeAmount > 0) {
-      await placeBitkubOrder(coinName, tradeAmount, discountedAskRate, 'limit');
+      await placeAskOrder(coinName, tradeAmount, discountedAskRate, 'limit');
     }
   }
 }
@@ -201,7 +247,7 @@ export function getOrderMatchListener(coinName) {
     const { sid, amt, rat } = JSON.parse(data);
     console.log(`On order matched : ${coinName}, sid ${sid}, amt ${amt}, rat ${rat}`);
     orderMatchQueue.push({ sid, amt, rat });
-    if (!isPlacingBitkubOrder) {
+    if (!isPlacingAskOrder) {
       checkOrderMatchQueue(coinName);
     }
   };

@@ -50,3 +50,10 @@ export async function placeBid(symbol, quantity, price, type = 'LIMIT') {
 export async function placeAsk(symbol, quantity, price, type = 'LIMIT') {
   return placeOrder('SELL', symbol, quantity, price, type);
 }
+
+export async function cancelOrder(symbol) {
+  const result = await client.cancelOpenOrders({
+    symbol,
+  });
+  return result;
+}
