@@ -10,13 +10,13 @@ import {
 } from './connections/bitkub';
 import trackedCoin from './constant.json';
 
-const maxTradingAmount = 10;
 let currentTradingAmount = 0;
 let isPlacingAskOrder = false;
 const orderMatchQueue = [];
-const profitMargin = 0.01;
-const USDTHB = 32.77;
 const isBitkubPremium = process.env.IS_BITKUB_PREMIUM === 'true';
+const USDTHB = Number(process.env.USDTHB);
+const profitMargin = Number(process.env.PROFIT_MARGIN);
+const maxTradingAmount = Number(process.env.MAX_TRADE_AMOUNT);
 
 const orderInfo = {};
 
