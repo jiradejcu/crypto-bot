@@ -118,7 +118,8 @@ Sample Response:
 // }
 */
 export async function placeBid(sym, amt, rat, typ = 'limit') {
-  return placeOrder('bid',  sym, amt, rat, typ);
+  const volume = amt * rat;
+  return placeOrder('bid',  sym, volume, rat, typ);
 }
 
 /**
