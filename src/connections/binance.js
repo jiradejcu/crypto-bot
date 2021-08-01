@@ -64,14 +64,14 @@ export async function placeAsk(symbol, quantity, price, type = 'LIMIT') {
     orderId,
     type: typ,
     executedQty,
-    transactionTime,
+    transactTime,
   } = placeOrder('SELL', symbol, quantity, price, type);
   return {
     id: orderId,
     typ,
     amt: executedQty,
     rat: price,
-    ts: transactionTime,
+    ts: transactTime,
   };
 }
 
