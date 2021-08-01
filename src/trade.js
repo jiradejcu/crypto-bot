@@ -81,6 +81,38 @@ function roundLotSize(coinName, amt) {
   return amount;
 }
 
+function calcFiatAmount(coinName, amount) {
+  const askOrders = orderInfo[coinName].bkAskOrders;
+  const bids = [];
+  let fiatAmount = 0;
+  let currentOrder = 0;
+  let remainingAmount = amount;
+  while (remainingAmount > 0 && currentOrder < askOrders.length) {
+    const amount = Math.min(remainingAmount, askOrders[currentOrder].amount);
+    const { rate } = askOrders[currentOrder];
+    const vol = amount * rate;
+    bids.push({ amount, rate, vol });
+    fiatAmount += vol;
+    remainingAmount -= amount;
+
+    currentOrder += 1;
+  }
+  if (remainingAmount > 0) {
+    const amount = remainingAmount;
+    const { rate } = askOrders[askOrders.length - 1];
+    const vol = amount * rate;
+    bids.push({ amount, rat, vol });
+    fiatAmount += vol;
+  }
+  console.log(
+    `Calc bid fiatAmount for ${amount}${coinName}: ${fiatAmount} (${bids
+      .map(({ amount, rate, vol }) => `${amount}@${rate}[${vol}]`)
+      .join(', ')})`,
+  );
+
+  return fiatAmount;
+}
+
 export async function placeBidOrder(coinName, amt, rat, type = 'market') {
   const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
   let result;
@@ -92,8 +124,10 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
   } else {
     const price = Number(rat);
     const amount = roundLotSize(coinName, amt);
-    console.log(`Place bitkub bid order : ${bkSymbol} ${amount}@${price}`);
-    result = await placeBitkubBid(bkSymbol, amount, price, type);
+    const fiatAmount = calcFiatAmount(coinName, amount);
+
+    console.log(`Place bitkub bid order : ${bkSymbol} ${fiatAmount}[THB]@${price}`);
+    result = await placeBitkubBid(bkSymbol, fiatAmount, price, type);
   }
   console.log(`Bid order has been placed`);
   console.log(result);

@@ -97,7 +97,7 @@ Sample Response:
 }
  */
 export async function placeAsk(sym, amt, rat, typ = 'limit') {
-  return placeOrder('ask',  sym, amt, rat, typ);
+  return placeOrder('ask', sym, amt, rat, typ);
 }
 
 /**
@@ -117,9 +117,8 @@ Sample Response:
 //   }
 // }
 */
-export async function placeBid(sym, amt, rat, typ = 'limit') {
-  const volume = amt * rat;
-  return placeOrder('bid',  sym, volume, rat, typ);
+export async function placeBid(sym, fiatAmt, rat, typ = 'limit') {
+  return placeOrder('bid', sym, fiatAmt, rat, typ);
 }
 
 /**
