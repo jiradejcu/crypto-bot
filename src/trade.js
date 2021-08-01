@@ -86,7 +86,7 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
     const price = Number(rat) / USDTHB;
     const amount = roundLotSize(coinName, amt);
     console.log(`Place binance bid order : ${binanceSymbol} ${amount}@${price}`);
-    result = await placeBinanceBid(binanceSymbol, amount, price, type.toUpperCase());
+    result = await placeBinanceBid(binanceSymbol, amount, price, type);
   } else {
     const price = Number(rat);
     const amount = roundLotSize(coinName, amt);
@@ -143,7 +143,10 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
         maxTradingAmount - currentTradingAmount,
         Math.min(amt, balance),
       );
-      if (adjustedAmount === 0) return;
+      if (Number.isNaN(adjustedAmount) || adjustedAmount === 0) {
+        console.log(`Invalid adjusted amount : ${adjustedAmount}`);
+        return;
+      }
       currentTradingAmount += adjustedAmount;
       isPlacingAskOrder = true;
       let result;

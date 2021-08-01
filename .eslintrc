@@ -3,6 +3,7 @@
   "rules": {
     "no-shadow": "off",
     "no-script-url": "off",
+    "no-underscore-dangle": "off",
     "linebreak-style": "off",
     "no-console": "off",
     "semi": ["error", "always"],

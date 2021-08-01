@@ -28,13 +28,18 @@ export function subscribeTrade(symbol, callback) {
 
 async function placeOrder(side, symbol, quantity, price, type) {
   let result;
+  const _type = type.toUpperCase();
   const options = {
     symbol,
     side,
     quantity,
-    type,
+    type: _type,
   };
-  if (type === 'LIMIT') options.price = price;
+  if (options.type === 'LIMIT') {
+    options.price = price;
+    options.timeInForce = 'GTC';
+  }
+  console.log(options);
   if (process.env.BINANCE_ENABLE_TESTMODE === 'true') {
     result = await client.orderTest(options);
   } else {
