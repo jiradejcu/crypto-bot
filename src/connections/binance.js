@@ -2,6 +2,8 @@ import Binance from 'binance-api-node';
 
 require('dotenv').config();
 
+const USDTHB = Number(process.env.USDTHB);
+
 const client = Binance({
   apiKey: process.env.BINANCE_APIKEY,
   apiSecret: process.env.BINANCE_APISECRET,
@@ -36,14 +38,19 @@ async function placeOrder(side, symbol, quantity, price, type) {
     type: _type,
   };
   if (options.type === 'LIMIT') {
-    options.price = price;
+    const usdPrice = Number(price) / USDTHB;
+    options.price = Number(usdPrice.toFixed(4));
     options.timeInForce = 'GTC';
   }
   console.log(options);
-  if (process.env.BINANCE_ENABLE_TESTMODE === 'true') {
-    result = await client.orderTest(options);
-  } else {
-    result = await client.order(options);
+  try {
+    if (process.env.BINANCE_ENABLE_TESTMODE === 'true') {
+      result = await client.orderTest(options);
+    } else {
+      result = await client.order(options);
+    }
+  } catch (err) {
+    console.error(err);
   }
   return result;
 }

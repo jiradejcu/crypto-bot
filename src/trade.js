@@ -131,7 +131,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       console.log(`Cancel bitkub ask order : ${coinName}`);
       await cancelBitkubOrder(hash);
     } else {
-      console.log(`Cancel binance ask order : ${coinName}`);
+      console.log(`Cancel binance ask order : ${binanceSymbol}`);
       await cancelBinanceOrder(binanceSymbol);
     }
   }
