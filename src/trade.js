@@ -93,6 +93,7 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
     console.log(`Place bitkub bid order : ${bkSymbol} ${amount}@${price}`);
     result = await placeBitkubBid(bkSymbol, amount, price, type);
   }
+  console.log(`Bid order has been placed`);
   console.log(result);
 }
 
