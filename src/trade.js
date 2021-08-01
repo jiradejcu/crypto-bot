@@ -16,7 +16,7 @@ let isPlacingAskOrder = false;
 const orderMatchQueue = [];
 const profitMargin = 0.01;
 const USDTHB = 32.77;
-const isBitkubPremium = true;
+const isBitkubPremium = process.env.IS_BITKUB_PREMIUM === 'true';
 
 const orderInfo = {};
 
@@ -244,7 +244,19 @@ export function getBinanceOrderbookChangeHandler(coinName) {
 
 export function getOrderMatchListener(coinName) {
   return async (data) => {
-    const { sid, amt, rat } = JSON.parse(data);
+    let sid;
+    let amt;
+    let rat;
+    if (isBitkubPremium) {
+      const parsed = JSON.parse(data);
+      sid = parsed.sid;
+      amt = parsed.amt;
+      rat = parsed.rat;
+    } else {
+      sid = data.sellerOrderId;
+      amt = Number(data.quantity);
+      rat = Number(data.price);
+    }
     console.log(`On order matched : ${coinName}, sid ${sid}, amt ${amt}, rat ${rat}`);
     orderMatchQueue.push({ sid, amt, rat });
     if (!isPlacingAskOrder) {

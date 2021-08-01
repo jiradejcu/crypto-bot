@@ -8,6 +8,7 @@ import {
   getExchangeInfo as getBinanceExchangeInfo,
   getWallet as getBinanceWallet,
   subscribeOrderBook as subscribeBinanceOrderBook,
+  subscribeTradeStream as subscribeBinanceTradeStream,
 } from './connections/binance';
 import {
   logOrderInfo,
@@ -41,8 +42,12 @@ console.log('crypto-bot running:');
       if (process.env.TRADE === 'true' && trade) {
         console.log(`start trade: ${coinName}`);
         subscribeBitkubOrderBook(bkSymbolId, getBitkubOrderbookChangeHandler(coinName));
-        subscribeBitkubTradeStream(bkSymbol, getOrderMatchListener(coinName));
         subscribeBinanceOrderBook(binanceSymbol, getBinanceOrderbookChangeHandler(coinName));
+        if (process.env.IS_BITKUB_PREMIUM) {
+          subscribeBitkubTradeStream(bkSymbol, getOrderMatchListener(coinName));
+        } else {
+          subscribeBinanceTradeStream(binanceSymbol, getOrderMatchListener(coinName));
+        }
       }
     });
     logOrderInfo();

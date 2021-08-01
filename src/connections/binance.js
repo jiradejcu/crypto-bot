@@ -48,7 +48,19 @@ export async function placeBid(symbol, quantity, price, type = 'LIMIT') {
 }
 
 export async function placeAsk(symbol, quantity, price, type = 'LIMIT') {
-  return placeOrder('SELL', symbol, quantity, price, type);
+  const {
+    orderId,
+    type: typ,
+    origQty,
+    transactionTime,
+  } = placeOrder('SELL', symbol, quantity, price, type);
+  return {
+    id: orderId,
+    typ,
+    amt: origQty,
+    rat: price,
+    ts: transactionTime,
+  };
 }
 
 export async function cancelOrder(symbol) {
@@ -56,4 +68,8 @@ export async function cancelOrder(symbol) {
     symbol,
   });
   return result;
+}
+
+export function subscribeTradeStream(symbol, callback) {
+  client.ws.trades([symbol], callback);
 }
