@@ -83,7 +83,7 @@ Sample Response:
   }
 }
  */
-export async function placeAsk(sym, amt, rat, typ) {
+export async function placeAsk(sym, amt, rat, typ = 'limit') {
   const url =
     process.env.BITKUB_ENABLE_TESTMODE === 'true'
       ? `${REST_ENDPOINT}/api/market/place-ask/test`
@@ -113,7 +113,7 @@ Sample Response:
 //   }
 // }
 */
-export async function placeBid(sym, amt, rat, typ) {
+export async function placeBid(sym, amt, rat, typ = 'limit') {
   const url =
     process.env.BITKUB_ENABLE_TESTMODE === 'true'
       ? `${REST_ENDPOINT}/api/market/place-bid/test`
