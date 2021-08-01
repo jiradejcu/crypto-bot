@@ -65,7 +65,7 @@ export async function placeAsk(symbol, quantity, price, type = 'LIMIT') {
     type: typ,
     executedQty,
     transactTime,
-  } = placeOrder('SELL', symbol, quantity, price, type);
+  } = await placeOrder('SELL', symbol, quantity, price, type);
   return {
     id: orderId,
     typ,
