@@ -43,7 +43,7 @@ console.log('crypto-bot running:');
         console.log(`start trade: ${coinName}`);
         subscribeBitkubOrderBook(bkSymbolId, getBitkubOrderbookChangeHandler(coinName));
         subscribeBinanceOrderBook(binanceSymbol, getBinanceOrderbookChangeHandler(coinName));
-        if (process.env.IS_BITKUB_PREMIUM) {
+        if (process.env.IS_BITKUB_PREMIUM === 'true') {
           subscribeBitkubTradeStream(bkSymbol, getOrderMatchListener(coinName));
         } else {
           subscribeBinanceTradeStream(binanceSymbol, getOrderMatchListener(coinName));
