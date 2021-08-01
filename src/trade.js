@@ -122,6 +122,7 @@ async function checkOrderMatchQueue(coinName) {
 
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   const { order } = orderInfo[coinName];
+  const { binanceSymbol } = trackedCoin[coinName];
   if (order && (order.amt !== amt || order.rat !== rat)) {
     const { hash } = order;
     currentTradingAmount -= order.amt;
@@ -131,7 +132,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       await cancelBitkubOrder(hash);
     } else {
       console.log(`Cancel binance ask order : ${coinName}`);
-      await cancelBinanceOrder(coinName);
+      await cancelBinanceOrder(binanceSymbol);
     }
   }
   try {
