@@ -26,30 +26,11 @@ export function subscribeTrade(symbol, callback) {
   client.ws.aggTrades([symbol], callback);
 }
 
-/**
-Sample Response:
-{
-  symbol: 'BTCUSDT',
-  orderId: 6925935417,
-  orderListId: -1,
-  clientOrderId: 'EQ4GT0bviRtZik9EGf9gPJ',
-  transactTime: 1627216526572,
-  price: '28000.00000000',
-  origQty: '0.00040000',
-  executedQty: '0.00000000',
-  cummulativeQuoteQty: '0.00000000',
-  status: 'NEW',
-  timeInForce: 'GTC',
-  type: 'LIMIT',
-  side: 'BUY',
-  fills: []
-}
-*/
-export async function placeBid(symbol, quantity, price, type = 'LIMIT') {
+async function placeOrder(side, symbol, quantity, price, type) {
   let result;
   const options = {
     symbol,
-    side: 'BUY',
+    side,
     quantity,
     type,
   };
@@ -59,5 +40,20 @@ export async function placeBid(symbol, quantity, price, type = 'LIMIT') {
   } else {
     result = await client.order(options);
   }
+  return result;
+}
+
+export async function placeBid(symbol, quantity, price, type = 'LIMIT') {
+  return placeOrder('BUY', symbol, quantity, price, type);
+}
+
+export async function placeAsk(symbol, quantity, price, type = 'LIMIT') {
+  return placeOrder('SELL', symbol, quantity, price, type);
+}
+
+export async function cancelOrder(symbol) {
+  const result = await client.cancelOpenOrders({
+    symbol,
+  });
   return result;
 }
