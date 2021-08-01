@@ -98,6 +98,36 @@ export async function placeAsk(sym, amt, rat, typ) {
 
 /**
 Sample Response:
+// {
+//   "error": 0,
+//   "result": {
+//     "id": 1, // order id
+//     "hash": "fwQ6dnQWQPs4cbatF5Am2xCDP1J", // order hash
+//     "typ": "limit", // order type
+//     "amt": 1000, // spending amount
+//     "rat": 15000, // rate
+//     "fee": 2.5, // fee
+//     "cre": 2.5, // fee credit used
+//     "rec": 0.06666666, // amount to receive
+//     "ts": 1533834547 // timestamp
+//   }
+// }
+*/
+export async function placeBid(sym, amt, rat, typ) {
+  const url =
+    process.env.BITKUB_ENABLE_TESTMODE === 'true'
+      ? `${REST_ENDPOINT}/api/market/place-bid/test`
+      : `${REST_ENDPOINT}/api/market/place-bid`;
+  const response = await postJson(url, signPayload({ sym, amt, rat, typ }), secureHeader);
+  if (response.error !== 0) {
+    console.log(response);
+    throw Error('Cannot place bid');
+  }
+  return response.result;
+}
+
+/**
+Sample Response:
 {
   "error": 0
 }
