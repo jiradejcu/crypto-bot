@@ -128,8 +128,6 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   const { binanceSymbol } = trackedCoin[coinName];
   if (order && (order.amt !== amt || order.rat !== rat)) {
     const { hash } = order;
-    currentTradingAmount -= order.amt;
-    orderInfo[coinName].order = undefined;
     if (isBitkubPremium) {
       console.log(`Cancel bitkub ask order : ${coinName}`);
       await cancelBitkubOrder(hash);
@@ -137,6 +135,9 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       console.log(`Cancel binance ask order : ${binanceSymbol}`);
       await cancelBinanceOrder(binanceSymbol);
     }
+    console.log(`Ask order has been canceled`);
+    currentTradingAmount -= order.amt;
+    orderInfo[coinName].order = undefined;
   }
   try {
     const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
