@@ -51,13 +51,13 @@ export async function placeAsk(symbol, quantity, price, type = 'LIMIT') {
   const {
     orderId,
     type: typ,
-    origQty,
+    executedQty,
     transactionTime,
   } = placeOrder('SELL', symbol, quantity, price, type);
   return {
     id: orderId,
     typ,
-    amt: origQty,
+    amt: executedQty,
     rat: price,
     ts: transactionTime,
   };
