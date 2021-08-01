@@ -259,7 +259,7 @@ export function getOrderMatchListener(coinName) {
     } else {
       sid = data.sellerOrderId;
       amt = Number(data.quantity);
-      rat = Number(data.price);
+      rat = Number(data.price) * USDTHB;
     }
     console.log(`On order matched : ${coinName}, sid ${sid}, amt ${amt}, rat ${rat}`);
     orderMatchQueue.push({ sid, amt, rat });
