@@ -10,6 +10,8 @@ import {
 } from './connections/bitkub';
 import trackedCoin from './constant.json';
 
+const console = require('./console')('TRADE');
+
 let currentTradingAmount = 0;
 let isPlacingAskOrder = false;
 const orderMatchQueue = [];
