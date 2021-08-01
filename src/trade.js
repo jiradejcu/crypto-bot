@@ -101,7 +101,7 @@ function calcFiatAmount(coinName, amount) {
     const amount = remainingAmount;
     const { rate } = askOrders[askOrders.length - 1];
     const vol = amount * rate;
-    bids.push({ amount, rat, vol });
+    bids.push({ amount, rate, vol });
     fiatAmount += vol;
   }
   console.log(
