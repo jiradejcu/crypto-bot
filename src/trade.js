@@ -204,6 +204,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
         console.log(`Place bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
         result = await placeBitkubAsk(bkSymbol, adjustedAmount, rat, type);
       } else {
+        matchCount += 1;
         console.log(`Match Count: ${matchCount}`);
         console.log(`Place binance ask order : ${coinName} for ${adjustedAmount}@${rat}`);
         result = await placeBinanceAsk(binanceSymbol, adjustedAmount, rat, type);
