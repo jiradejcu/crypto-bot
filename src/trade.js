@@ -160,18 +160,29 @@ async function checkOrderMatchQueue(coinName) {
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   const { order } = orderInfo[coinName];
   const { binanceSymbol } = trackedCoin[coinName];
+  let matchCount = 0;
   if (order && (order.amt !== amt || order.rat !== rat)) {
-    const { hash } = order;
-    if (isBitkubPremium) {
-      console.log(`Cancel bitkub ask order : ${coinName}`);
-      await cancelBitkubOrder(hash);
-    } else {
-      console.log(`Cancel binance ask order : ${binanceSymbol}`);
-      await cancelBinanceOrder(binanceSymbol);
+    try {
+      const { hash } = order;
+      isPlacingAskOrder = true;
+      if (isBitkubPremium) {
+        console.log(`Cancel bitkub ask order : ${coinName}`);
+        await cancelBitkubOrder(hash);
+      } else {
+        console.log(`Cancel binance ask order : ${binanceSymbol}`);
+        await cancelBinanceOrder(binanceSymbol);
+      }
+      console.log(` has been canceled`);
+      currentTradingAmount -= order.amt;
+      orderInfo[coinName].order = undefined;
+      isPlacingAskOrder = false;
+      checkOrderMatchQueue(coinName);
+    } catch (error) {
+      console.log(error);
+      orderInfo[coinName].order = undefined;
+      isPlacingAskOrder = false;
+      checkOrderMatchQueue(coinName);
     }
-    console.log(`Ask order has been canceled`);
-    currentTradingAmount -= order.amt;
-    orderInfo[coinName].order = undefined;
   }
   try {
     const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
@@ -193,6 +204,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
         console.log(`Place bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
         result = await placeBitkubAsk(bkSymbol, adjustedAmount, rat, type);
       } else {
+        console.log(`Match Count: ${matchCount}`);
         console.log(`Place binance ask order : ${coinName} for ${adjustedAmount}@${rat}`);
         result = await placeBinanceAsk(binanceSymbol, adjustedAmount, rat, type);
       }
@@ -204,6 +216,8 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     }
   } catch (error) {
     console.log(error);
+    isPlacingAskOrder = false;
+    checkOrderMatchQueue(coinName);
   }
 }
 
@@ -223,6 +237,8 @@ function getBookOrders(coinName) {
 }
 
 async function onOrderBookChangeHandler(coinName) {
+  if (isPlacingAskOrder) return;
+
   let tradedAtHighestBid = false;
   const { highExchangeBidOrders, highExchangeAskOrders, lowExchangeAskOrder } =
     getBookOrders(coinName);
