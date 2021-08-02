@@ -12,6 +12,7 @@ import trackedCoin from './constant.json';
 
 const console = require('./console')('TRADE');
 
+let matchCount = 0;
 let currentTradingAmount = 0;
 let isPlacingAskOrder = false;
 const orderMatchQueue = [];
@@ -160,7 +161,6 @@ async function checkOrderMatchQueue(coinName) {
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   const { order } = orderInfo[coinName];
   const { binanceSymbol } = trackedCoin[coinName];
-  let matchCount = 0;
   if (order && (order.amt !== amt || order.rat !== rat)) {
     try {
       const { hash } = order;
@@ -172,7 +172,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
         console.log(`Cancel binance ask order : ${binanceSymbol}`);
         await cancelBinanceOrder(binanceSymbol);
       }
-      console.log(` has been canceled`);
+      console.log(`Ask order has been canceled`);
       currentTradingAmount -= order.amt;
       orderInfo[coinName].order = undefined;
       isPlacingAskOrder = false;
