@@ -189,7 +189,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     const { bkBalance, binanceBalance } = orderInfo[coinName];
     const balance = isBitkubPremium ? bkBalance : binanceBalance;
     if (balance > 0) {
-      const adjustedAmount = Math.min(
+      let adjustedAmount = Math.min(
         maxTradingAmount - currentTradingAmount,
         Math.min(amt, balance),
       );
@@ -197,6 +197,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
         console.log(`Invalid adjusted amount : ${adjustedAmount}`);
         return;
       }
+      adjustedAmount = roundLotSize(coinName, adjustedAmount);
       currentTradingAmount += adjustedAmount;
       isPlacingAskOrder = true;
       matchCount += 1;
