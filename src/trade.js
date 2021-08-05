@@ -95,7 +95,6 @@ function calcFiatAmount(coinName, amount) {
     bids.push({ amount, rate, vol });
     fiatAmount += vol;
     remainingAmount -= amount;
-
     currentOrder += 1;
   }
   if (remainingAmount > 0) {
@@ -106,7 +105,7 @@ function calcFiatAmount(coinName, amount) {
     fiatAmount += vol;
   }
   console.log(
-    `Calc bid fiatAmount for ${amount}${coinName}: ${fiatAmount} (${bids
+    `Calculate bid fiat amount for ${amount} ${coinName} => ${fiatAmount}[THB] (${bids
       .map(({ amount, rate, vol }) => `${amount}@${rate}[${vol}]`)
       .join(', ')})`,
   );
