@@ -149,7 +149,10 @@ async function checkOrderMatchQueue(coinName) {
       console.log(`Order ID: ${id} Matched Order ID: ${sid}`);
       if (id === sid) {
         // Place match amount bid at market price on cheaper side
-        orderInfo[coinName].order = undefined;
+        const { coinInfo, order } = orderInfo[coinName];
+        const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
+        order.amt -= amt;
+        if (order.amt < lotSize.minQty) orderInfo[coinName].order = undefined;
         // eslint-disable-next-line no-await-in-loop
         await placeBidOrder(coinName, amt, rat);
       }
@@ -323,6 +326,6 @@ export function getOrderMatchListener(coinName) {
 }
 
 process.on('SIGINT', () => {
-    console.log('receive SIGINT');
-    process.exit();
+  console.log('receive SIGINT');
+  process.exit();
 });
