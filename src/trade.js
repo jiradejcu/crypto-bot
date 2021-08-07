@@ -323,3 +323,8 @@ export function getOrderMatchListener(coinName) {
     }
   };
 }
+
+process.on('SIGINT', () => {
+    console.log('receive SIGINT');
+    process.exit();
+});
