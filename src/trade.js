@@ -173,11 +173,9 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       }
       console.log(`Ask order has been canceled`);
       currentTradingAmount -= order.amt;
-      orderInfo[coinName].order = undefined;
-      isPlacingAskOrder = false;
-      checkOrderMatchQueue(coinName);
     } catch (error) {
       console.log(error);
+    } finally {
       orderInfo[coinName].order = undefined;
       isPlacingAskOrder = false;
       checkOrderMatchQueue(coinName);
