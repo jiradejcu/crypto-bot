@@ -23,7 +23,7 @@ import {
   getOrderMatchListener,
   initOrderInfo,
 } from './trade';
-import trackedCoin from './constant.json';
+import trackedCoin from './constant';
 
 require('dotenv').config();
 

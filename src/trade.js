@@ -8,7 +8,7 @@ import {
   placeBid as placeBitkubBid,
   placeAsk as placeBitkubAsk,
 } from './connections/bitkub';
-import trackedCoin from './constant.json';
+import trackedCoin from './constant';
 
 const console = require('./console')('TRADE');
 
