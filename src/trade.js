@@ -45,22 +45,33 @@ export function logOrderInfo() {
 function calculateTradeAmount(targetRate, askOrders) {
   let accumAmount = 0;
   let averageAskRate;
+  let previousAverageAskRate;
+  console.log(`Calculate trade amount for max target bid rate : ${targetRate.toFixed(4)}`);
   // eslint-disable-next-line no-plusplus
   for (let i = 0; i < askOrders.length; i++) {
     const { rate, amount } = askOrders[i];
-    // console.log(`Ask Order ${i} rate ${rate.toFixed(2)} amount ${amount.toFixed(6)}`);
+    console.log(`Ask order ${i} rate ${rate.toFixed(4)} amount ${amount.toFixed(6)}`);
     if (typeof averageAskRate === 'undefined') {
+      previousAverageAskRate = rate;
       averageAskRate = rate;
     } else {
+      previousAverageAskRate = averageAskRate;
       averageAskRate = (averageAskRate * accumAmount + rate * amount) / (accumAmount + amount);
     }
     if (averageAskRate > targetRate) {
+      averageAskRate = previousAverageAskRate;
       break;
     }
     accumAmount += amount;
   }
-  if (averageAskRate) console.log(`Average Ask Rate : ${averageAskRate.toFixed(2)}`);
-  console.log(`Accumulate Amount : ${accumAmount.toFixed(6)}`);
+  if (averageAskRate) {
+    console.log(
+      `Average ask rate : ${averageAskRate.toFixed(4)} => bid-ask difference : ${(
+        targetRate - averageAskRate
+      ).toFixed(4)}`,
+    );
+  }
+  console.log(`Accumulate amount : ${accumAmount.toFixed(6)}`);
   return accumAmount;
 }
 
@@ -188,34 +199,29 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
     const { bkBalance, binanceBalance } = orderInfo[coinName];
     const balance = isBitkubPremium ? bkBalance : binanceBalance;
-    if (balance > 0) {
-      let adjustedAmount = Math.min(
-        maxTradingAmount - currentTradingAmount,
-        Math.min(amt, balance),
-      );
-      if (Number.isNaN(adjustedAmount) || adjustedAmount === 0) {
-        console.log(`Invalid adjusted amount : ${adjustedAmount}`);
-        return;
-      }
-      adjustedAmount = roundLotSize(coinName, adjustedAmount);
-      currentTradingAmount += adjustedAmount;
-      isPlacingAskOrder = true;
-      matchCount += 1;
-      console.log(`Match Count: ${matchCount}`);
-      let result;
-      if (isBitkubPremium) {
-        console.log(`Place bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
-        result = await placeBitkubAsk(bkSymbol, adjustedAmount, rat, type);
-      } else {
-        console.log(`Place binance ask order : ${coinName} for ${adjustedAmount}@${rat}`);
-        result = await placeBinanceAsk(binanceSymbol, adjustedAmount, rat, type);
-      }
-      console.log(`Ask order has been placed`);
-      console.log(result);
-      isPlacingAskOrder = false;
-      orderInfo[coinName].order = result;
-      checkOrderMatchQueue(coinName);
+    let adjustedAmount = Math.min(maxTradingAmount - currentTradingAmount, Math.min(amt, balance));
+    if (Number.isNaN(adjustedAmount) || adjustedAmount === 0) {
+      console.log(`Invalid adjusted amount : ${adjustedAmount}`);
+      return;
     }
+    adjustedAmount = roundLotSize(coinName, adjustedAmount);
+    currentTradingAmount += adjustedAmount;
+    isPlacingAskOrder = true;
+    matchCount += 1;
+    console.log(`Match Count: ${matchCount}`);
+    let result;
+    if (isBitkubPremium) {
+      console.log(`Place bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
+      result = await placeBitkubAsk(bkSymbol, adjustedAmount, rat, type);
+    } else {
+      console.log(`Place binance ask order : ${coinName} for ${adjustedAmount}@${rat}`);
+      result = await placeBinanceAsk(binanceSymbol, adjustedAmount, rat, type);
+    }
+    console.log(`Ask order has been placed`);
+    console.log(result);
+    isPlacingAskOrder = false;
+    orderInfo[coinName].order = result;
+    checkOrderMatchQueue(coinName);
   } catch (error) {
     console.log(error);
     isPlacingAskOrder = false;
@@ -245,12 +251,16 @@ async function onOrderBookChangeHandler(coinName) {
   const { highExchangeBidOrders, highExchangeAskOrders, lowExchangeAskOrder } =
     getBookOrders(coinName);
   if (highExchangeBidOrders.length > 0) {
-    // Check if selling at highest bk bid rate and buying at lowest binance rate will make profit
+    // Check if selling at high exchange highest bid rate and buying at low exchange average ask rate will make profit
     const { rate: askRate, amount: availAmount } = highExchangeBidOrders[0];
     // Must not bid higher than this rate in order to get target profit margin
     const maxBidRateLimit = askRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
-    console.log(`Test highest bid rate : ${askRate.toFixed(2)} => ${maxBidRateLimit.toFixed(2)}`);
+    console.log(
+      `Test high exchange highest bid rate : ${askRate.toFixed(4)} => max bid rate for ${
+        profitMargin * 100
+      }% profit : ${maxBidRateLimit.toFixed(4)}`,
+    );
     const tradeAmount = calculateTradeAmount(maxBidRateLimit, lowExchangeAskOrder);
     if (tradeAmount > 0) {
       tradedAtHighestBid = true;
@@ -263,9 +273,9 @@ async function onOrderBookChangeHandler(coinName) {
     const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
     console.log(
-      `Test discounted lowest ask rate : ${discountedAskRate.toFixed(
+      `Test high exchange discounted lowest ask rate : ${discountedAskRate.toFixed(
         2,
-      )} => ${maxBidRateLimit.toFixed(2)}`,
+      )} => max bid rate for ${profitMargin * 100}% profit : ${maxBidRateLimit.toFixed(4)}`,
     );
     const tradeAmount = calculateTradeAmount(maxBidRateLimit, lowExchangeAskOrder);
     if (tradeAmount > 0) {
