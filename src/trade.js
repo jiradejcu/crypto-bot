@@ -246,14 +246,14 @@ function getBookOrders(coinName) {
     return {
       highExchangeBidOrders: orderInfo[coinName].bkBidOrders,
       highExchangeAskOrders: orderInfo[coinName].bkAskOrders,
-      lowExchangeBidAskOrders: orderInfo[coinName].binanceBidOrders,
+      lowExchangeBidOrders: orderInfo[coinName].binanceBidOrders,
       lowExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
     };
   }
   return {
     highExchangeBidOrders: orderInfo[coinName].binanceBidOrders,
     highExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
-    lowExchangeBidAskOrders: orderInfo[coinName].bkBidOrders,
+    lowExchangeBidOrders: orderInfo[coinName].bkBidOrders,
     lowExchangeAskOrders: orderInfo[coinName].bkAskOrders,
   };
 }
