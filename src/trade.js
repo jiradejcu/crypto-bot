@@ -15,6 +15,7 @@ const console = require('./console')('TRADE');
 let matchCount = 0;
 let currentTradingAmount = 0;
 let isPlacingAskOrder = false;
+let isPlacingBidOrder = false;
 const orderMatchQueue = [];
 const isBitkubPremium = process.env.IS_BITKUB_PREMIUM === 'true';
 const USDTHB = Number(process.env.USDTHB);
@@ -130,21 +131,29 @@ function calcFiatAmount(coinName, amount) {
 export async function placeBidOrder(coinName, amt, rat, type = 'market') {
   const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
   let result;
-  if (isBitkubPremium) {
-    const price = Number(rat) / USDTHB;
-    const amount = roundLotSize(coinName, amt);
-    console.log(`Place binance bid order : ${binanceSymbol} ${amount}@${price}`);
-    result = await placeBinanceBid(binanceSymbol, amount, price, type);
-  } else {
-    const price = Number(rat);
-    const amount = roundLotSize(coinName, amt);
-    const fiatAmount = calcFiatAmount(coinName, amount);
+  isPlacingBidOrder = true;
 
-    console.log(`Place bitkub bid order : ${bkSymbol} ${fiatAmount}[THB]@${price}`);
-    result = await placeBitkubBid(bkSymbol, fiatAmount, price, type);
+  try {
+    if (isBitkubPremium) {
+      const price = Number(rat) / USDTHB;
+      const amount = roundLotSize(coinName, amt);
+      console.log(`Place binance bid order : ${binanceSymbol} ${amount}@${price}`);
+      result = await placeBinanceBid(binanceSymbol, amount, price, type);
+    } else {
+      const price = Number(rat);
+      const amount = roundLotSize(coinName, amt);
+      const fiatAmount = calcFiatAmount(coinName, amount);
+
+      console.log(`Place bitkub bid order : ${bkSymbol} ${fiatAmount}[THB]@${price}`);
+      result = await placeBitkubBid(bkSymbol, fiatAmount, price, type);
+    }
+    console.log(`Bid order has been placed`);
+    console.log(result);
+  } catch (error) {
+    console.log(`Bid order faile with error : ${error}`);
+  } finally {
+    isPlacingBidOrder = false;
   }
-  console.log(`Bid order has been placed`);
-  console.log(result);
 }
 
 function formatBitkubOrder([vol, rate, amount]) {
@@ -250,7 +259,7 @@ function getBookOrders(coinName) {
 }
 
 async function onOrderBookChangeHandler(coinName) {
-  if (isPlacingAskOrder) return;
+  if (isPlacingAskOrder || isPlacingBidOrder) return;
 
   let tradedAtHighestBid = false;
   const {
