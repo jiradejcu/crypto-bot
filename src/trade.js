@@ -42,7 +42,7 @@ export function logOrderInfo() {
 }
 
 const filterAskOrderLowerThanHighestBid = (highestBidRate) => (askOrder) =>
-  askOrder.rate <= highestBidRate;
+  askOrder.rate > highestBidRate;
 
 // Calculate amount to buy from existing askOrders arrays that still has average price not higher than targetPrice
 // TODO: Handle partial ask order match
@@ -271,7 +271,7 @@ async function onOrderBookChangeHandler(coinName) {
 
   const filteredLowExchangeAskOrders =
     lowExchangeBidOrders.length > 0
-      ? lowExchangeAskOrders.filter(filterAskOrderLowerThanHighestBid(lowExchangeBidOrders[0]))
+      ? lowExchangeAskOrders.filter(filterAskOrderLowerThanHighestBid(lowExchangeBidOrders[0].rate))
       : lowExchangeAskOrders;
   if (highExchangeBidOrders.length > 0) {
     // Check if selling at high exchange highest bid rate and buying at low exchange average ask rate will make profit
