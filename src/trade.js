@@ -40,6 +40,9 @@ export function logOrderInfo() {
   console.log(orderInfo);
 }
 
+const filterAskOrderLowerThanHighestBid = (highestBidRate) => (askOrder) =>
+  askOrder.rate <= highestBidRate;
+
 // Calculate amount to buy from existing askOrders arrays that still has average price not higher than targetPrice
 // TODO: Handle partial ask order match
 function calculateTradeAmount(targetRate, askOrders) {
@@ -234,13 +237,15 @@ function getBookOrders(coinName) {
     return {
       highExchangeBidOrders: orderInfo[coinName].bkBidOrders,
       highExchangeAskOrders: orderInfo[coinName].bkAskOrders,
-      lowExchangeAskOrder: orderInfo[coinName].binanceAskOrders,
+      lowExchangeBidAskOrders: orderInfo[coinName].binanceBidOrders,
+      lowExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
     };
   }
   return {
     highExchangeBidOrders: orderInfo[coinName].binanceBidOrders,
     highExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
-    lowExchangeAskOrder: orderInfo[coinName].bkAskOrders,
+    lowExchangeBidAskOrders: orderInfo[coinName].bkBidOrders,
+    lowExchangeAskOrders: orderInfo[coinName].bkAskOrders,
   };
 }
 
@@ -248,8 +253,17 @@ async function onOrderBookChangeHandler(coinName) {
   if (isPlacingAskOrder) return;
 
   let tradedAtHighestBid = false;
-  const { highExchangeBidOrders, highExchangeAskOrders, lowExchangeAskOrder } =
-    getBookOrders(coinName);
+  const {
+    highExchangeBidOrders,
+    highExchangeAskOrders,
+    lowExchangeAskOrders,
+    lowExchangeBidOrders,
+  } = getBookOrders(coinName);
+
+  const filteredLowExchangeAskOrders =
+    lowExchangeBidOrders.length > 0
+      ? lowExchangeAskOrders.filter(filterAskOrderLowerThanHighestBid(lowExchangeBidOrders[0]))
+      : lowExchangeAskOrders;
   if (highExchangeBidOrders.length > 0) {
     // Check if selling at high exchange highest bid rate and buying at low exchange average ask rate will make profit
     const { rate: askRate, amount: availAmount } = highExchangeBidOrders[0];
@@ -261,7 +275,7 @@ async function onOrderBookChangeHandler(coinName) {
         profitMargin * 100
       }% profit : ${maxBidRateLimit.toFixed(4)}`,
     );
-    const tradeAmount = calculateTradeAmount(maxBidRateLimit, lowExchangeAskOrder);
+    const tradeAmount = calculateTradeAmount(maxBidRateLimit, filteredLowExchangeAskOrders);
     if (tradeAmount > 0) {
       tradedAtHighestBid = true;
       await placeAskOrder(coinName, Math.min(availAmount, tradeAmount), askRate, 'limit');
@@ -277,7 +291,7 @@ async function onOrderBookChangeHandler(coinName) {
         2,
       )} => max bid rate for ${profitMargin * 100}% profit : ${maxBidRateLimit.toFixed(4)}`,
     );
-    const tradeAmount = calculateTradeAmount(maxBidRateLimit, lowExchangeAskOrder);
+    const tradeAmount = calculateTradeAmount(maxBidRateLimit, filteredLowExchangeAskOrders);
     if (tradeAmount > 0) {
       await placeAskOrder(coinName, tradeAmount, discountedAskRate, 'limit');
     }
