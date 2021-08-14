@@ -93,7 +93,8 @@ function roundLotSize(coinName, amt) {
   const { coinInfo } = orderInfo[coinName];
   const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
   const decimal = Math.log10(1 / Number(lotSize.stepSize));
-  const amount = Number(amt.toFixed(decimal > 0 ? decimal : 0));
+  let amount = Number(amt.toFixed(decimal > 0 ? decimal : 0));
+  if (amount < lotSize.minQty) amount = lotSize.minQty;
   return amount;
 }
 
@@ -193,7 +194,10 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   const balance = isBitkubPremium ? bkBalance : binanceBalance;
   let adjustedAmount;
   if (order) {
-    adjustedAmount = Math.min(maxTradingAmount - currentTradingAmount + order.amt, Math.min(amt, balance));
+    adjustedAmount = Math.min(
+      maxTradingAmount - currentTradingAmount + order.amt,
+      Math.min(amt, balance),
+    );
     adjustedAmount = roundLotSize(coinName, adjustedAmount);
     console.log(`Current ask order : ${coinName} for ${order.amt}@${order.rat}`);
     console.log(`Incoming ask order : ${coinName} for ${adjustedAmount}@${rat}`);
