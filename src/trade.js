@@ -193,7 +193,8 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   const balance = isBitkubPremium ? bkBalance : binanceBalance;
   let adjustedAmount;
   if (order) {
-    adjustedAmount = roundLotSize(Math.min(maxTradingAmount - currentTradingAmount + order.amt, Math.min(amt, balance)));
+    adjustedAmount = Math.min(maxTradingAmount - currentTradingAmount + order.amt, Math.min(amt, balance));
+    adjustedAmount = roundLotSize(coinName, adjustedAmount);
     console.log(`Current ask order : ${coinName} for ${order.amt}@${order.rat}`);
     console.log(`Incoming ask order : ${coinName} for ${adjustedAmount}@${rat}`);
     if (order.amt !== adjustedAmount || order.rat !== rat) {
@@ -223,7 +224,8 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       console.log(`Ask order for ${coinName} has already been placed. Skip placing new order`);
       return;
     }
-    adjustedAmount = roundLotSize(Math.min(maxTradingAmount - currentTradingAmount, Math.min(amt, balance)));
+    adjustedAmount = Math.min(maxTradingAmount - currentTradingAmount, Math.min(amt, balance));
+    adjustedAmount = roundLotSize(coinName, adjustedAmount);
     if (Number.isNaN(adjustedAmount) || adjustedAmount === 0) {
       console.log(`Invalid adjusted amount : ${adjustedAmount}`);
       return;
