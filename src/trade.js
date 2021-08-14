@@ -175,7 +175,10 @@ async function checkOrderMatchQueue(coinName) {
         const { coinInfo, order } = orderInfo[coinName];
         const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
         order.amt -= amt;
-        if (order.amt < lotSize.minQty) orderInfo[coinName].order = undefined;
+        if (order.amt < lotSize.minQty) {
+          console.log(`Order ID: ${id} has been fully matched => Unset order`);
+          orderInfo[coinName].order = undefined;
+        }
         // eslint-disable-next-line no-await-in-loop
         await placeBidOrder(coinName, amt, rat);
       }
@@ -185,11 +188,15 @@ async function checkOrderMatchQueue(coinName) {
 
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   const { order } = orderInfo[coinName];
-  const { binanceSymbol } = trackedCoin[coinName];
+  const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
+  const { bkBalance, binanceBalance } = orderInfo[coinName];
+  const balance = isBitkubPremium ? bkBalance : binanceBalance;
+  let adjustedAmount;
   if (order) {
+    adjustedAmount = roundLotSize(Math.min(maxTradingAmount - currentTradingAmount + order.amt, Math.min(amt, balance)));
     console.log(`Current ask order : ${coinName} for ${order.amt}@${order.rat}`);
-    console.log(`Incoming ask order : ${coinName} for ${amt}@${rat}`);
-    if (order.amt !== amt || order.rat !== rat) {
+    console.log(`Incoming ask order : ${coinName} for ${adjustedAmount}@${rat}`);
+    if (order.amt !== adjustedAmount || order.rat !== rat) {
       try {
         const { hash } = order;
         isPlacingAskOrder = true;
@@ -197,10 +204,10 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
           console.log(`Cancel bitkub ask order : ${coinName}`);
           await cancelBitkubOrder(hash);
         } else {
-          console.log(`Cancel binance ask order : ${binanceSymbol}`);
+          console.log(`Cancel binance ask order : ${coinName}`);
           await cancelBinanceOrder(binanceSymbol);
         }
-        console.log(`Ask order has been canceled`);
+        console.log(`Ask order for ${coinName} has been canceled`);
         currentTradingAmount -= order.amt;
       } catch (error) {
         console.log(error);
@@ -216,15 +223,11 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       console.log(`Ask order for ${coinName} has already been placed. Skip placing new order`);
       return;
     }
-    const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
-    const { bkBalance, binanceBalance } = orderInfo[coinName];
-    const balance = isBitkubPremium ? bkBalance : binanceBalance;
-    let adjustedAmount = Math.min(maxTradingAmount - currentTradingAmount, Math.min(amt, balance));
+    adjustedAmount = roundLotSize(Math.min(maxTradingAmount - currentTradingAmount, Math.min(amt, balance)));
     if (Number.isNaN(adjustedAmount) || adjustedAmount === 0) {
       console.log(`Invalid adjusted amount : ${adjustedAmount}`);
       return;
     }
-    adjustedAmount = roundLotSize(coinName, adjustedAmount);
     currentTradingAmount += adjustedAmount;
     isPlacingAskOrder = true;
     matchCount += 1;
