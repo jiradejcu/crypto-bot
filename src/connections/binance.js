@@ -70,8 +70,8 @@ export async function placeAsk(symbol, quantity, price, type = 'LIMIT') {
   return {
     id: orderId,
     typ,
-    amt: origQty,
-    rat: orderPrice,
+    amt: Number(origQty),
+    rat: Number(orderPrice) * USDTHB,
     ts: transactTime,
   };
 }
