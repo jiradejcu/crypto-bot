@@ -188,6 +188,7 @@ async function checkOrderMatchQueue(coinName) {
 }
 
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
+  console.log(`Attempt to place ask order : ${coinName} for ${amt}@${rat}`);
   const { order } = orderInfo[coinName];
   const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
   const { bkBalance, binanceBalance } = orderInfo[coinName];
@@ -306,6 +307,7 @@ async function onOrderBookChangeHandler(coinName) {
     const tradeAmount = calculateTradeAmount(maxBidRateLimit, filteredLowExchangeAskOrders);
     if (tradeAmount > 0) {
       tradedAtHighestBid = true;
+      console.log(`High exchange first bid order amount : ${availAmount}`);
       await placeAskOrder(coinName, Math.min(availAmount, tradeAmount), askRate, 'limit');
     }
   }
