@@ -205,9 +205,9 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       } catch (error) {
         console.log(error);
       } finally {
-        orderInfo[coinName].order = undefined;
         isPlacingAskOrder = false;
         checkOrderMatchQueue(coinName);
+        orderInfo[coinName].order = undefined;
       }
     }
   }
