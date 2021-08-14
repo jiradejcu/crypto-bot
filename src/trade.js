@@ -286,6 +286,8 @@ async function onOrderBookChangeHandler(coinName) {
     lowExchangeBidOrders,
   } = getBookOrders(coinName);
 
+  const { order } = orderInfo[coinName];
+
   const filteredLowExchangeAskOrders =
     lowExchangeBidOrders.length > 0
       ? lowExchangeAskOrders.filter(filterAskOrderLowerThanHighestBid(lowExchangeBidOrders[0].rate))
@@ -309,7 +311,9 @@ async function onOrderBookChangeHandler(coinName) {
   }
   if (!tradedAtHighestBid && highExchangeAskOrders.length > 0) {
     const { rate: askRate } = highExchangeAskOrders[0];
-    const discountedAskRate = askRate - 0.01;
+    let discountedAskRate;
+    if (order && askRate.toFixed(4) === order.rat.toFixed(4)) discountedAskRate = askRate;
+    else discountedAskRate = askRate - 0.01;
     const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
     console.log(
