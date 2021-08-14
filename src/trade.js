@@ -94,7 +94,7 @@ function roundLotSize(coinName, amt) {
   const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
   const decimal = Math.log10(1 / Number(lotSize.stepSize));
   let amount = Number(amt.toFixed(decimal > 0 ? decimal : 0));
-  if (amount < lotSize.minQty) amount = lotSize.minQty;
+  if (amount < lotSize.minQty) amount = 0;
   return amount;
 }
 
