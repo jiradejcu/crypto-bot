@@ -9,6 +9,11 @@ export default {
     bkSymbol: 'THB_ALPHA',
     binanceSymbol: 'ALPHAUSDT',
   },
+  ADA: {
+    trade: false,
+    bkSymbol: 'THB_ADA',
+    binanceSymbol: 'ADAUSDT',
+  },
   USDT: {
     trade: false,
     bkSymbol: 'THB_USDT',
