@@ -89,7 +89,7 @@ function formatBinanceOrder({ price, quantity }) {
   };
 }
 
-function roundLotSize(coinName, amt) {
+export function roundLotSize(coinName, amt) {
   const { coinInfo } = orderInfo[coinName];
   const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
   const decimal = Math.log10(1 / Number(lotSize.stepSize));
@@ -98,7 +98,7 @@ function roundLotSize(coinName, amt) {
   return amount;
 }
 
-function calcFiatAmount(coinName, amount) {
+export function calcFiatAmount(coinName, amount) {
   const askOrders = orderInfo[coinName].bkAskOrders;
   const bids = [];
   let fiatAmount = 0;
@@ -378,6 +378,9 @@ export function getOrderMatchListener(coinName) {
     }
   };
 }
+
+export const tradeIsPlacingAskOrder = () => isPlacingAskOrder;
+export const tradeIsPlacingBidOrder = () => isPlacingBidOrder;
 
 process.on('SIGINT', () => {
   console.log('receive SIGINT');
