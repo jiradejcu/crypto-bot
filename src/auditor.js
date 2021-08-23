@@ -61,19 +61,27 @@ async function ensureNoPositionLeft() {
   const bitkubWallet = await getAndFormatBitkubWallet();
   const binanceWallet = await getAndFormatBinanceWallet();
 
+  console.log('current bitkubWallet:', bitkubWallet);
+  console.log('current binanceWallet:', binanceWallet);
+
   if (tradeIsPlacingAskOrder() || tradeIsPlacingBidOrder()) return;
 
   tradeCoins.forEach(async (coinName) => {
     const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
     const initialBitkubAmount = startBitkubWallet[coinName];
+    console.log(`${coinName}: initialBitkubAmount >>`, initialBitkubAmount);
     const initialBinanceAmount = startBinanceWallet[coinName];
+    console.log(`${coinName}: initialBinanceAmount >>`, initialBinanceAmount);
 
     const currentBitkubAmount = bitkubWallet[coinName];
+    console.log(`${coinName}: currentBitkubAmount >>`, currentBitkubAmount);
     const currentBinanceAmount = binanceWallet[coinName];
+    console.log(`${coinName}: currentBinanceAmount >>`, currentBinanceAmount);
 
     let totalSell;
     let totalBuy;
     if (IS_BITKUB_PREMIUM) {
+      console.log('bitkub premium');
       totalSell = initialBitkubAmount - currentBitkubAmount;
       totalBuy = currentBinanceAmount - initialBinanceAmount;
       console.log(`${coinName}: sellAmount=${totalSell}, buyAmount=${totalBuy}`);
@@ -83,10 +91,11 @@ async function ensureNoPositionLeft() {
           `${coinName}: position diff ${totalSell - totalBuy} exceeds ${lotsize[coinName]} `,
         );
         const amount = roundLotSize(coinName, totalSell - totalBuy);
-        await placeBinanceBid(binanceSymbol, amount, 0, 'MARKET');
+        // await placeBinanceBid(binanceSymbol, amount, 0, 'MARKET');
         console.log(`Adjust by placeBinanceBid: ${binanceSymbol}, ${amount}@marketprice`);
       }
     } else {
+      console.log('binance premium');
       totalSell = initialBinanceAmount - currentBinanceAmount;
       totalBuy = currentBitkubAmount - initialBitkubAmount;
       console.log(`${coinName}: sellAmount=${totalSell}, buyAmount=${totalBuy}`);
@@ -96,8 +105,8 @@ async function ensureNoPositionLeft() {
         );
         const amount = roundLotSize(coinName, totalSell - totalBuy);
         const fiatAmount = calcFiatAmount(coinName, amount);
-        await placeBitkubBid(bkSymbol, fiatAmount, 0, 'MARKET');
-        console.log(`Adjust by placeBinanceBid: ${binanceSymbol}, ${fiatAmount}[THB]@marketprice`);
+        // await placeBitkubBid(bkSymbol, fiatAmount, 0, 'MARKET');
+        console.log(`Adjust by placeBitkubBid: ${bkSymbol}, ${fiatAmount}[THB]@marketprice`);
       }
     }
   });
@@ -124,6 +133,11 @@ export default async function startAuditor() {
   startBitkubWallet = await getAndFormatBitkubWallet();
   startBinanceWallet = await getAndFormatBinanceWallet();
   lotsize = await getBinanceLotSize();
+
+  console.log(`Auditor start with audit interval ${AUDIT_INTERVAL}`);
+  console.log('initialBitkubWallet:', startBitkubWallet);
+  console.log('initialBinanceWallet:', startBinanceWallet);
+  console.log('lotsize', lotsize);
 
   setInterval(() => {
     ensureNoPositionLeft();
