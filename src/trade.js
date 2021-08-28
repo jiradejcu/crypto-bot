@@ -165,6 +165,12 @@ function formatBitkubOrder([vol, rate, amount]) {
   };
 }
 
+function getMinNotional(coinName) {
+  const { coinInfo } = orderInfo[coinName];
+  const minNotional = coinInfo.filters.find((filter) => filter.filterType === 'MIN_NOTIONAL');
+  return minNotional.minNotional;
+}
+
 async function checkOrderMatchQueue(coinName) {
   while (orderMatchQueue.length > 0) {
     const { sid, amt, rat } = orderMatchQueue.shift();
@@ -180,8 +186,17 @@ async function checkOrderMatchQueue(coinName) {
           console.log(`Order ID: ${id} has been fully matched => Unset order`);
           orderInfo[coinName].order = undefined;
         }
-        // eslint-disable-next-line no-await-in-loop
-        await placeBidOrder(coinName, amt, rat);
+        const minNotional = getMinNotional(coinName);
+        if (amt * rat < minNotional) {
+          console.log(
+            `Order ID: ${id} has been partially matched with too small notional : ${
+              amt * rat
+            }, Min notional ${minNotional} => Skip placing bid order`,
+          );
+        } else {
+          // eslint-disable-next-line no-await-in-loop
+          await placeBidOrder(coinName, amt, rat);
+        }
       }
     }
   }
@@ -229,10 +244,24 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       console.log(`Ask order for ${coinName} has already been placed. Skip placing new order`);
       return;
     }
+    console.log(
+      `Calculate adjusted amount for ${coinName}, Amount : ${amt}, Balance : ${balance}, Trade limit remaining : ${
+        maxTradingAmount - currentTradingAmount
+      }`,
+    );
     adjustedAmount = Math.min(maxTradingAmount - currentTradingAmount, Math.min(amt, balance));
     adjustedAmount = roundLotSize(coinName, adjustedAmount);
-    if (Number.isNaN(adjustedAmount) || adjustedAmount === 0) {
-      console.log(`Invalid adjusted amount : ${adjustedAmount}`);
+    const minNotional = getMinNotional(coinName);
+    if (
+      Number.isNaN(adjustedAmount) ||
+      adjustedAmount === 0 ||
+      adjustedAmount * rat < minNotional
+    ) {
+      console.log(
+        `Invalid adjusted amount : ${adjustedAmount}, Notional : ${
+          adjustedAmount * rat
+        }, Min notional : ${minNotional}`,
+      );
       return;
     }
     currentTradingAmount += adjustedAmount;
