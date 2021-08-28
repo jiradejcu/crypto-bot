@@ -18,6 +18,7 @@ let isPlacingAskOrder = false;
 let isPlacingBidOrder = false;
 const orderMatchQueue = [];
 const isBitkubPremium = process.env.IS_BITKUB_PREMIUM === 'true';
+const RATE_DECIMAL = 2;
 const USDTHB = Number(process.env.USDTHB);
 const profitMargin = Number(process.env.PROFIT_MARGIN);
 const maxTradingAmount = Number(process.env.MAX_TRADE_AMOUNT);
@@ -41,20 +42,33 @@ export function logOrderInfo() {
   console.log(orderInfo);
 }
 
+export function roundLotSize(coinName, amt) {
+  const { coinInfo } = orderInfo[coinName];
+  const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
+  const decimal = Math.log10(1 / Number(lotSize.stepSize));
+  let amount = amt < lotSize.minQty ? 0 : amt;
+  amount = amount.toFixed(decimal > 0 ? decimal : 0);
+  return amount;
+}
+
 const filterAskOrderLowerThanHighestBid = (highestBidRate) => (askOrder) =>
   askOrder.rate > highestBidRate;
 
 // Calculate amount to buy from existing askOrders arrays that still has average price not higher than targetPrice
 // TODO: Handle partial ask order match
-function calculateTradeAmount(targetRate, askOrders) {
+function calculateTradeAmount(coinName, targetRate, askOrders) {
   let accumAmount = 0;
   let averageAskRate;
   let previousAverageAskRate;
-  console.log(`Calculate trade amount for max target bid rate : ${targetRate.toFixed(4)}`);
+  console.log(
+    `Calculate trade amount for max target bid rate : ${targetRate.toFixed(RATE_DECIMAL)}`,
+  );
   // eslint-disable-next-line no-plusplus
   for (let i = 0; i < askOrders.length; i++) {
     const { rate, amount } = askOrders[i];
-    console.log(`Ask order ${i} rate ${rate.toFixed(4)} amount ${amount.toFixed(6)}`);
+    console.log(
+      `Ask order ${i} rate ${rate.toFixed(RATE_DECIMAL)} amount ${roundLotSize(coinName, amount)}`,
+    );
     if (typeof averageAskRate === 'undefined') {
       previousAverageAskRate = rate;
       averageAskRate = rate;
@@ -70,12 +84,13 @@ function calculateTradeAmount(targetRate, askOrders) {
   }
   if (averageAskRate) {
     console.log(
-      `Average ask rate : ${averageAskRate.toFixed(4)} => bid-ask difference : ${(
+      `Average ask rate : ${averageAskRate.toFixed(RATE_DECIMAL)} => bid-ask difference : ${(
         targetRate - averageAskRate
-      ).toFixed(4)}`,
+      ).toFixed(RATE_DECIMAL)}`,
     );
   }
-  console.log(`Accumulate amount : ${accumAmount.toFixed(6)}`);
+  accumAmount = roundLotSize(coinName, accumAmount);
+  console.log(`Accumulate amount : ${accumAmount}`);
   return accumAmount;
 }
 
@@ -87,15 +102,6 @@ function formatBinanceOrder({ price, quantity }) {
     rate: thbprice, // rate
     amount: nquantity, // amount
   };
-}
-
-export function roundLotSize(coinName, amt) {
-  const { coinInfo } = orderInfo[coinName];
-  const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
-  const decimal = Math.log10(1 / Number(lotSize.stepSize));
-  let amount = Number(amt.toFixed(decimal > 0 ? decimal : 0));
-  if (amount < lotSize.minQty) amount = 0;
-  return amount;
 }
 
 export function calcFiatAmount(coinName, amount) {
@@ -324,16 +330,21 @@ async function onOrderBookChangeHandler(coinName) {
       : lowExchangeAskOrders;
   if (highExchangeBidOrders.length > 0) {
     // Check if selling at high exchange highest bid rate and buying at low exchange average ask rate will make profit
-    const { rate: askRate, amount: availAmount } = highExchangeBidOrders[0];
+    const { rate: askRate, amount } = highExchangeBidOrders[0];
+    const availAmount = roundLotSize(coinName, amount);
     // Must not bid higher than this rate in order to get target profit margin
     const maxBidRateLimit = askRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
     console.log(
-      `Test high exchange highest bid rate : ${askRate.toFixed(4)} => max bid rate for ${
+      `Test high exchange highest bid rate : ${askRate.toFixed(RATE_DECIMAL)} => max bid rate for ${
         profitMargin * 100
-      }% profit : ${maxBidRateLimit.toFixed(4)}`,
+      }% profit : ${maxBidRateLimit.toFixed(RATE_DECIMAL)}`,
     );
-    const tradeAmount = calculateTradeAmount(maxBidRateLimit, filteredLowExchangeAskOrders);
+    const tradeAmount = calculateTradeAmount(
+      coinName,
+      maxBidRateLimit,
+      filteredLowExchangeAskOrders,
+    );
     if (tradeAmount > 0) {
       tradedAtHighestBid = true;
       console.log(`High exchange first bid order amount : ${availAmount}`);
@@ -343,16 +354,23 @@ async function onOrderBookChangeHandler(coinName) {
   if (!tradedAtHighestBid && highExchangeAskOrders.length > 0) {
     const { rate: askRate } = highExchangeAskOrders[0];
     let discountedAskRate;
-    if (order && askRate.toFixed(4) === order.rat.toFixed(4)) discountedAskRate = askRate;
+    if (order && askRate.toFixed(RATE_DECIMAL) === order.rat.toFixed(RATE_DECIMAL))
+      discountedAskRate = askRate;
     else discountedAskRate = askRate - 0.01;
     const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
     console.log(
       `Test high exchange discounted lowest ask rate : ${discountedAskRate.toFixed(
-        4,
-      )} => max bid rate for ${profitMargin * 100}% profit : ${maxBidRateLimit.toFixed(4)}`,
+        RATE_DECIMAL,
+      )} => max bid rate for ${profitMargin * 100}% profit : ${maxBidRateLimit.toFixed(
+        RATE_DECIMAL,
+      )}`,
     );
-    const tradeAmount = calculateTradeAmount(maxBidRateLimit, filteredLowExchangeAskOrders);
+    const tradeAmount = calculateTradeAmount(
+      coinName,
+      maxBidRateLimit,
+      filteredLowExchangeAskOrders,
+    );
     await placeAskOrder(coinName, tradeAmount, discountedAskRate, 'limit');
   }
 }
