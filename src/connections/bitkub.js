@@ -66,6 +66,19 @@ export async function getWallet() {
   return response.result;
 }
 
+export async function getBalance() {
+  const response = await postJson(
+    `${REST_ENDPOINT}/api/market/balances`,
+    signPayload({}),
+    secureHeader,
+  );
+  if (response.error !== 0) {
+    throw Error('Cannot get balance');
+  }
+
+  return response.result;
+}
+
 async function placeOrder(side, sym, amt, rat, typ) {
   const url =
     process.env.BITKUB_ENABLE_TESTMODE === 'true'

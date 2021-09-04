@@ -1,4 +1,4 @@
-import { getWallet as getBitkubWallet, placeBid as placeBitkubBid } from './connections/bitkub';
+import { getBalance as getBitkubBalance, placeBid as placeBitkubBid } from './connections/bitkub';
 import {
   getWallet as getBinanceWallet,
   placeBid as placeBinanceBid,
@@ -38,18 +38,20 @@ function getTradeCoins() {
 }
 function removeUntradeCoin(wallet) {
   const trade = {};
-  Object.entries(wallet).forEach(([key, value]) => {
-    if (tradeCoins.includes(key)) {
-      trade[key] = value;
-    }
+  tradeCoins.forEach((tradeCoin) => {
+    trade[tradeCoin] = wallet[tradeCoin] || 0;
   });
 
   return trade;
 }
 
 async function getAndFormatBitkubWallet() {
-  const rawBitkubWallet = await getBitkubWallet();
-  return removeUntradeCoin(rawBitkubWallet);
+  const rawBitkubWallet = await getBitkubBalance();
+  const formatted = {};
+  Object.entries(rawBitkubWallet).forEach(([key, value]) => {
+    formatted[key] = value.available + value.reserved;
+  });
+  return removeUntradeCoin(formatted);
 }
 async function getAndFormatBinanceWallet() {
   const rawBinanceWallet = await getBinanceWallet();
@@ -91,8 +93,16 @@ async function ensureNoPositionLeft() {
           `${coinName}: position diff ${totalSell - totalBuy} exceeds ${lotsize[coinName]} `,
         );
         const amount = roundLotSize(coinName, totalSell - totalBuy);
-        // await placeBinanceBid(binanceSymbol, amount, 0, 'MARKET');
-        console.log(`Adjust by placeBinanceBid: ${binanceSymbol}, ${amount}@marketprice`);
+        if (process.env.AUDIT_AUTO_REBALANCE_POSITION === true) {
+          await placeBinanceBid(binanceSymbol, amount, 0, 'MARKET');
+          console.log(
+            `-- AUTO_REBALANCE -- placeBinanceBid: ${binanceSymbol}, ${amount}@marketprice`,
+          );
+        } else {
+          console.log(
+            `-- MANUAL_REBALANCE -- placeBinanceBid: ${binanceSymbol}, ${amount}@marketprice`,
+          );
+        }
       }
     } else {
       console.log('binance premium');
@@ -105,8 +115,16 @@ async function ensureNoPositionLeft() {
         );
         const amount = roundLotSize(coinName, totalSell - totalBuy);
         const fiatAmount = calcFiatAmount(coinName, amount);
-        // await placeBitkubBid(bkSymbol, fiatAmount, 0, 'MARKET');
-        console.log(`Adjust by placeBitkubBid: ${bkSymbol}, ${fiatAmount}[THB]@marketprice`);
+        if (process.env.AUDIT_AUTO_REBALANCE_POSITION === true) {
+          await placeBitkubBid(bkSymbol, fiatAmount, 0, 'MARKET');
+          console.log(
+            `-- AUTO_REBALANCE -- placeBitkubBid: ${bkSymbol}, ${fiatAmount}[THB]@marketprice`,
+          );
+        } else {
+          console.log(
+            `-- MANUAL_REBALANCE -- placeBitkubBid: ${bkSymbol}, ${fiatAmount}[THB]@marketprice`,
+          );
+        }
       }
     }
   });
