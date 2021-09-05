@@ -86,3 +86,15 @@ export async function cancelOrder(symbol) {
 export function subscribeTradeStream(symbol, callback) {
   client.ws.trades([symbol], callback);
 }
+
+/**
+ * Sample Reponse:
+ * [
+ *   { price: '0.05411500', quantity: '5.55000000' },
+ *   { price: '0.05416700', quantity: '11.80100000' }
+ * ],
+ */
+export async function getAskOrders(symbol, limit) {
+  const result = await client.book({ symbol, limit: limit || 30 });
+  return result.asks;
+}

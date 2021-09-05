@@ -190,6 +190,25 @@ export async function withdraw(coinName, amount, address) {
   return response.result;
 }
 
+/**
+Sample Response:
+[
+  [
+    680, // order id
+    1529491094, // timestamp
+    997.50, // volume
+    10000.00, // rate
+    0.09975000 // amount
+  ],
+  ...
+]
+ */
+export async function getAskOrders(symbol, limit) {
+  const url = `${REST_ENDPOINT}/api/market/asks`;
+  const response = await getJson(`${url}?sym=${symbol}&lmt=${limit}`);
+  return response.result;
+}
+
 export async function getFundsPage() {
   const url = `https://www.bitkub.com/funds`;
   const response = await get(url);
