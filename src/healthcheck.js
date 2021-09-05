@@ -1,0 +1,38 @@
+import { getFundsPage as getBitkubHealth } from './connections/bitkub';
+import { notify } from './connections/lineNotify';
+import trackedCoin from './constant';
+
+const console = require('./console')('HEALTHCHECK');
+
+const health = {};
+
+async function healthcheck() {
+  const bitkubHealth = await getBitkubHealth();
+
+  health.BITKUB = bitkubHealth;
+  let message = '';
+
+  const trackedCoinList = Object.keys(trackedCoin);
+
+  health.BITKUB.forEach((coinHealth) => {
+    const coinName = coinHealth.alias;
+    console.log(`${coinName} withdrawal status: ${coinHealth.can_withdraw}`);
+    if (trackedCoinList.includes(coinName)) {
+      if (health[coinName] && health[coinName].can_withdraw !== coinHealth.can_withdraw) {
+        message += `${coinName} withdrawal status: ${health[coinName].can_withdraw} =>  ${coinHealth.can_withdraw} `;
+      }
+      health[coinName] = coinHealth;
+    }
+  });
+  if (message !== '') {
+    await notify({ message });
+  }
+}
+
+export default async function startHealthcheck() {
+  const { AUDIT_INTERVAL } = process.env;
+
+  setInterval(() => {
+    healthcheck();
+  }, AUDIT_INTERVAL);
+}

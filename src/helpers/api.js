@@ -42,6 +42,18 @@ const fetchOption = {
   credentials: 'include',
 };
 
+export async function get(url) {
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+    });
+    return response.text();
+  } catch (err) {
+    console.error(err);
+  }
+  return '';
+}
+
 export async function postJson(url, jsonBody, customHeader = {}) {
   const response = await fetch(url, {
     method: 'POST',

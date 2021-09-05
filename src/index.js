@@ -25,6 +25,7 @@ import {
 } from './trade';
 import trackedCoin from './constant';
 import startAuditor from './auditor';
+import startHealthcheck from './healthcheck';
 import { notify } from './connections/lineNotify';
 
 require('dotenv').config();
@@ -32,7 +33,8 @@ require('dotenv').config();
 console.log('crypto-bot running:');
 (async function main() {
   try {
-    await notify({ message: 'เอางานมาอีก' });
+    // await notify({ message: 'เอางานมาอีก' });
+    startHealthcheck();
     // startAuditor();
     // const bkWallet = await getBitkubWallet();
     // const bkSymbols = await getBitkubSymbols();

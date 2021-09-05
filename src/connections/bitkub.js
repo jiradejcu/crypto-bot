@@ -1,8 +1,9 @@
 import CryptoJS from 'crypto-js';
-import { getJson, postJson } from '../helpers/api';
+import { get, getJson, postJson } from '../helpers/api';
 
 require('dotenv').config();
 const WebSocket = require('ws');
+const cheerio = require('cheerio');
 
 export const REST_ENDPOINT = 'https://api.bitkub.com';
 export const WS_ENDPOINT = 'wss://api.bitkub.com/websocket-api';
@@ -187,4 +188,11 @@ export async function withdraw(coinName, amount, address) {
     secureHeader,
   );
   return response.result;
+}
+
+export async function getFundsPage() {
+  const url = `https://www.bitkub.com/funds`;
+  const response = await get(url);
+  const $ = cheerio.load(response);
+  return JSON.parse($('#__NEXT_DATA__').html()).props.pageProps.symbols;
 }
