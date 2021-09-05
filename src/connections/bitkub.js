@@ -178,3 +178,13 @@ export function subscribeTradeStream(symbol, callback) {
   const ws = new WebSocket(url);
   ws.on('message', callback);
 }
+
+export async function withdraw(coinName, amount, address) {
+  const url = `${REST_ENDPOINT}/api/crypto/withdraw`;
+  const response = await postJson(
+    url,
+    signPayload({ cur: coinName, amt: amount, adr: address }),
+    secureHeader,
+  );
+  return response.result;
+}

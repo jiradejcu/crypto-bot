@@ -52,6 +52,26 @@ export async function postJson(url, jsonBody, customHeader = {}) {
   const json = await handleError(response);
   return json;
 }
+export function jsonBodyToFormBody(jsonBody) {
+  const formBody = new URLSearchParams();
+  Object.entries(jsonBody).forEach(([key, value]) => {
+    formBody.set(key, value);
+  });
+  return formBody;
+}
+export async function postForm(url, jsonBody, customHeader) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: createHeader({
+      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+      ...customHeader,
+    }),
+    ...fetchOption,
+    body: jsonBodyToFormBody(jsonBody),
+  });
+  const json = await handleError(response);
+  return json;
+}
 
 export async function getJson(url, customHeader = {}) {
   const response = await fetch(url, {
