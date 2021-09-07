@@ -270,7 +270,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       );
       return;
     }
-    currentTradingAmount += adjustedAmount;
+    currentTradingAmount += Number(adjustedAmount);
     isPlacingAskOrder = true;
     matchCount += 1;
     console.log(`Match Count: ${matchCount}`);
