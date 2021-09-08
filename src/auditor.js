@@ -99,6 +99,9 @@ async function ensureNoPositionLeft() {
           `${coinName}: position diff ${totalSell - totalBuy} exceeds ${lotsize[coinName]} `,
         );
         const amount = roundLotSize(coinName, totalSell - totalBuy);
+        notify({
+          message: `${coinName} position not 0 (sell=${totalSell}, buy=${totalBuy}), must bid ${binanceSymbol} ${amount}@market from binance`,
+        });
         if (process.env.AUDIT_AUTO_REBALANCE_POSITION === true) {
           await placeBinanceBid(binanceSymbol, amount, 0, 'MARKET');
           console.log(
@@ -121,6 +124,9 @@ async function ensureNoPositionLeft() {
         );
         const amount = roundLotSize(coinName, totalSell - totalBuy);
         const fiatAmount = calcFiatAmount(coinName, amount);
+        notify({
+          message: `${coinName} position not 0 (sell=${totalSell}, buy=${totalBuy}), must bid ${bkSymbol} ${fiatAmount}[THB]@market from binance`,
+        });
         if (process.env.AUDIT_AUTO_REBALANCE_POSITION === true) {
           await placeBitkubBid(bkSymbol, fiatAmount, 0, 'MARKET');
           console.log(

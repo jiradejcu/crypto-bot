@@ -61,7 +61,7 @@ export async function getWallet() {
     secureHeader,
   );
   if (response.error !== 0) {
-    throw Error('Cannot get wallet balance');
+    throw Error(`Bitkub getWallet error with code: ${response.error}`);
   }
 
   return response.result;
@@ -74,7 +74,7 @@ export async function getBalance() {
     secureHeader,
   );
   if (response.error !== 0) {
-    throw Error('Cannot get balance');
+    throw Error(`Bitkub getBalance error with code: ${response.error}`);
   }
 
   return response.result;
@@ -87,8 +87,9 @@ async function placeOrder(side, sym, amt, rat, typ) {
       : `${REST_ENDPOINT}/api/market/place-${side}`;
   const response = await postJson(url, signPayload({ sym, amt, rat, typ }), secureHeader);
   if (response.error !== 0) {
-    console.log(response);
-    throw Error(`Cannot place ${side}`);
+    throw Error(
+      `Bitkub placeOrder(side=${side}, sym=${sym}, amt=${amt}, rat=${rat}, typ=${typ}) error with code: ${response.error}`,
+    );
   }
   return response.result;
 }
@@ -145,7 +146,7 @@ export async function cancelOrder(orderHash) {
   const url = `${REST_ENDPOINT}/api/market/cancel-order`;
   const response = await postJson(url, signPayload({ hash: orderHash }), secureHeader);
   if (response.error !== 0) {
-    throw Error(`Cannot cancel order with hash ${orderHash}`);
+    throw Error(`Bitkub cancelOrder(orderHash=${orderHash}) error with code: ${response.error}`);
   }
   return response.result;
 }
@@ -187,6 +188,12 @@ export async function withdraw(coinName, amount, address) {
     signPayload({ cur: coinName, amt: amount, adr: address }),
     secureHeader,
   );
+
+  if (response.error !== 0) {
+    throw Error(
+      `Bitkub withdraw(cur=${coinName}, amt=${amount}, adr=${address}) error with code: ${response.error}`,
+    );
+  }
   return response.result;
 }
 
@@ -206,6 +213,13 @@ Sample Response:
 export async function getAskOrders(symbol, limit) {
   const url = `${REST_ENDPOINT}/api/market/asks`;
   const response = await getJson(`${url}?sym=${symbol}&lmt=${limit}`);
+
+  if (response.error !== 0) {
+    throw Error(
+      `Bitkub getAskOrders(${url}?sym=${symbol}&lmt=${limit}) error with code: ${response.error}`,
+    );
+  }
+
   return response.result;
 }
 

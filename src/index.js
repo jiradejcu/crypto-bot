@@ -26,7 +26,6 @@ import {
 import trackedCoin from './constant';
 import startAuditor from './auditor';
 import startHealthcheck from './healthcheck';
-import { notify } from './connections/lineNotify';
 
 require('dotenv').config();
 
