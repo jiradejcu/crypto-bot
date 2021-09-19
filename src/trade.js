@@ -104,7 +104,7 @@ function formatBinanceOrder({ price, quantity }) {
   };
 }
 
-export function calcFiatAmount(coinName, amount) {
+export function calculateFiatAmount(coinName, amount) {
   const askOrders = orderInfo[coinName].bkAskOrders;
   const bids = [];
   let fiatAmount = 0;
@@ -131,7 +131,6 @@ export function calcFiatAmount(coinName, amount) {
       .map(({ amount, rate, vol }) => `${amount}@${rate}[${vol}]`)
       .join(', ')})`,
   );
-
   return fiatAmount;
 }
 
@@ -149,7 +148,7 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
     } else {
       const price = Number(rat);
       const amount = roundLotSize(coinName, amt);
-      const fiatAmount = calcFiatAmount(coinName, amount);
+      const fiatAmount = calculateFiatAmount(coinName, amount);
 
       console.log(`Place bitkub bid order : ${bkSymbol} ${fiatAmount}[THB]@${price}`);
       result = await placeBitkubBid(bkSymbol, fiatAmount, price, type);
