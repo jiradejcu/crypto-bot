@@ -77,7 +77,7 @@ console.log('crypto-bot running:');
 process.on('SIGINT', async () => {
   console.log('receive SIGINT');
   Object.keys(trackedCoin).forEach(async (coinName) => {
-    cancelCurrentAskOrder(coinName);
+    await cancelCurrentAskOrder(coinName);
   });
   process.exit();
 });

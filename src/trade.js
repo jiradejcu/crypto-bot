@@ -260,7 +260,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     console.log(`Current ask order : ${coinName} for ${order.amt}@${order.rat}`);
     console.log(`Incoming ask order : ${coinName} for ${adjustedAmount}@${rat}`);
     if (order.amt !== adjustedAmount || order.rat !== rat) {
-      cancelCurrentAskOrder(coinName);
+      await cancelCurrentAskOrder(coinName);
     }
   }
   try {
