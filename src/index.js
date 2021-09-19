@@ -21,6 +21,7 @@ import {
   getBinanceOrderbookChangeHandler,
   getBitkubOrderbookChangeHandler,
   getOrderMatchListener,
+  cancelCurrentAskOrder,
   initOrderInfo,
 } from './trade';
 import trackedCoin from './constant';
@@ -72,3 +73,11 @@ console.log('crypto-bot running:');
     console.log(error);
   }
 })();
+
+process.on('SIGINT', async () => {
+  console.log('receive SIGINT');
+  Object.keys(trackedCoin).forEach(async (coinName) => {
+    cancelCurrentAskOrder(coinName);
+  });
+  process.exit();
+});

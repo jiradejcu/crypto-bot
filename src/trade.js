@@ -208,6 +208,33 @@ async function checkOrderMatchQueue(coinName) {
   }
 }
 
+export async function cancelCurrentAskOrder(coinName) {
+  const { binanceSymbol } = trackedCoin[coinName];
+  const { order } = orderInfo[coinName];
+  console.log(`Check current ask order : ${coinName}`);
+  if (order) {
+    try {
+      const { hash } = order;
+      isPlacingAskOrder = true;
+      if (isBitkubPremium) {
+        console.log(`Cancel bitkub ask order : ${coinName}`);
+        await cancelBitkubOrder(hash);
+      } else {
+        console.log(`Cancel binance ask order : ${coinName}`);
+        await cancelBinanceOrder(binanceSymbol);
+      }
+      console.log(`Ask order for ${coinName} has been canceled`);
+      currentTradingAmount -= order.amt;
+    } catch (error) {
+      console.log(error);
+    } finally {
+      isPlacingAskOrder = false;
+      checkOrderMatchQueue(coinName);
+      orderInfo[coinName].order = undefined;
+    }
+  }
+}
+
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   console.log(`Attempt to place ask order : ${coinName} for ${amt}@${rat}`);
   const { order } = orderInfo[coinName];
@@ -224,25 +251,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     console.log(`Current ask order : ${coinName} for ${order.amt}@${order.rat}`);
     console.log(`Incoming ask order : ${coinName} for ${adjustedAmount}@${rat}`);
     if (order.amt !== adjustedAmount || order.rat !== rat) {
-      try {
-        const { hash } = order;
-        isPlacingAskOrder = true;
-        if (isBitkubPremium) {
-          console.log(`Cancel bitkub ask order : ${coinName}`);
-          await cancelBitkubOrder(hash);
-        } else {
-          console.log(`Cancel binance ask order : ${coinName}`);
-          await cancelBinanceOrder(binanceSymbol);
-        }
-        console.log(`Ask order for ${coinName} has been canceled`);
-        currentTradingAmount -= order.amt;
-      } catch (error) {
-        console.log(error);
-      } finally {
-        isPlacingAskOrder = false;
-        checkOrderMatchQueue(coinName);
-        orderInfo[coinName].order = undefined;
-      }
+      cancelCurrentAskOrder(coinName);
     }
   }
   try {
@@ -428,8 +437,3 @@ export function getOrderMatchListener(coinName) {
 
 export const tradeIsPlacingAskOrder = () => isPlacingAskOrder;
 export const tradeIsPlacingBidOrder = () => isPlacingBidOrder;
-
-process.on('SIGINT', () => {
-  console.log('receive SIGINT');
-  process.exit();
-});
