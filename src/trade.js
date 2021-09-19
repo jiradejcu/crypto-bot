@@ -211,7 +211,7 @@ async function checkOrderMatchQueue(coinName) {
 export async function cancelCurrentAskOrder(coinName) {
   const { binanceSymbol } = trackedCoin[coinName];
   const { order } = orderInfo[coinName];
-  console.log(`Check current ask order : ${coinName}`);
+  console.log(`Check current ask order to cancel : ${coinName}`);
   if (order) {
     try {
       const { hash } = order;
@@ -235,19 +235,28 @@ export async function cancelCurrentAskOrder(coinName) {
   }
 }
 
+function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
+  const { bkBalance, binanceBalance } = orderInfo[coinName];
+  const balance = isBitkubPremium ? bkBalance : binanceBalance;
+  console.log(
+    `Calculate adjusted amount for ${coinName}, Amount : ${amt}, Balance : ${balance}, Trade limit remaining : ${
+      maxTradingAmount - currentTradingAmount + currentOrderAmount
+    }`,
+  );
+  const adjustedAmount = Math.min(
+    maxTradingAmount - currentTradingAmount + currentOrderAmount,
+    Math.min(amt, balance),
+  );
+  return roundLotSize(coinName, adjustedAmount);
+}
+
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   console.log(`Attempt to place ask order : ${coinName} for ${amt}@${rat}`);
   const { order } = orderInfo[coinName];
   const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
-  const { bkBalance, binanceBalance } = orderInfo[coinName];
-  const balance = isBitkubPremium ? bkBalance : binanceBalance;
   let adjustedAmount;
   if (order) {
-    adjustedAmount = Math.min(
-      maxTradingAmount - currentTradingAmount + order.amt,
-      Math.min(amt, balance),
-    );
-    adjustedAmount = roundLotSize(coinName, adjustedAmount);
+    adjustedAmount = calculateAdjustedAmount(coinName, amt, order.amt);
     console.log(`Current ask order : ${coinName} for ${order.amt}@${order.rat}`);
     console.log(`Incoming ask order : ${coinName} for ${adjustedAmount}@${rat}`);
     if (order.amt !== adjustedAmount || order.rat !== rat) {
@@ -259,13 +268,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       console.log(`Ask order for ${coinName} has already been placed. Skip placing new order`);
       return;
     }
-    console.log(
-      `Calculate adjusted amount for ${coinName}, Amount : ${amt}, Balance : ${balance}, Trade limit remaining : ${
-        maxTradingAmount - currentTradingAmount
-      }`,
-    );
-    adjustedAmount = Math.min(maxTradingAmount - currentTradingAmount, Math.min(amt, balance));
-    adjustedAmount = roundLotSize(coinName, adjustedAmount);
+    adjustedAmount = calculateAdjustedAmount(coinName, amt, 0);
     const minNotional = getMinNotional(coinName);
     if (
       Number.isNaN(adjustedAmount) ||
