@@ -104,12 +104,29 @@ function formatBinanceOrder({ price, quantity }) {
   };
 }
 
-export function calculateFiatAmount(coinName, amount) {
-  const askOrders = orderInfo[coinName].bkAskOrders;
+function getBookOrders(coinName) {
+  if (isBitkubPremium) {
+    return {
+      highExchangeBidOrders: orderInfo[coinName].bkBidOrders,
+      highExchangeAskOrders: orderInfo[coinName].bkAskOrders,
+      lowExchangeBidOrders: orderInfo[coinName].binanceBidOrders,
+      lowExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
+    };
+  }
+  return {
+    highExchangeBidOrders: orderInfo[coinName].binanceBidOrders,
+    highExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
+    lowExchangeBidOrders: orderInfo[coinName].bkBidOrders,
+    lowExchangeAskOrders: orderInfo[coinName].bkAskOrders,
+  };
+}
+
+function calculateFiatAmount(coinName, coinAmount) {
+  const { lowExchangeAskOrders:askOrders } = getBookOrders(coinName);
   const bids = [];
   let fiatAmount = 0;
   let currentOrder = 0;
-  let remainingAmount = amount;
+  let remainingAmount = coinAmount;
   while (remainingAmount > 0 && currentOrder < askOrders.length) {
     const amount = Math.min(remainingAmount, askOrders[currentOrder].amount);
     const { rate } = askOrders[currentOrder];
@@ -127,11 +144,41 @@ export function calculateFiatAmount(coinName, amount) {
     fiatAmount += vol;
   }
   console.log(
-    `Calculate bid fiat amount for ${amount} ${coinName} => ${fiatAmount}[THB] (${bids
+    `Calculate bid fiat amount for ${coinAmount} ${coinName} => ${fiatAmount} THB (${bids
       .map(({ amount, rate, vol }) => `${amount}@${rate}[${vol}]`)
       .join(', ')})`,
   );
   return fiatAmount;
+}
+
+function calculateCoinAmount(coinName, fiatAmount) {
+  const { lowExchangeAskOrders:askOrders } = getBookOrders(coinName);
+  const bids = [];
+  let coinAmount = 0;
+  let currentOrder = 0;
+  let remainingAmount = fiatAmount;
+  while (remainingAmount > 0 && currentOrder < askOrders.length) {
+    const { amount:orderAmount, rate } = askOrders[currentOrder];
+    const vol =  Math.min(orderAmount * rate, remainingAmount);
+    const amount = vol / rate;
+    bids.push({ amount, rate, vol });
+    coinAmount += amount;
+    remainingAmount -= vol;
+    currentOrder += 1;
+  }
+  if (remainingAmount > 0) {
+    const vol = remainingAmount;
+    const { rate } = askOrders[askOrders.length - 1];
+    const amount = vol / rate;
+    bids.push({ amount, rate, vol });
+    coinAmount += amount;
+  }
+  console.log(
+    `Calculate bid coin amount for ${fiatAmount} THB => ${coinAmount} ${coinName} (${bids
+      .map(({ amount, rate, vol }) => `${amount}@${rate}[${vol}]`)
+      .join(', ')})`,
+  );
+  return coinAmount;
 }
 
 export async function placeBidOrder(coinName, amt, rat, type = 'market') {
@@ -235,16 +282,26 @@ export async function cancelCurrentAskOrder(coinName) {
 }
 
 function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
-  const { bkBalance, binanceBalance } = orderInfo[coinName];
-  const balance = isBitkubPremium ? bkBalance : binanceBalance;
+  let coinBalance;
+  let fiatAmount;
+  if (isBitkubPremium) {
+    coinBalance = orderInfo[coinName].bkBalance;
+    fiatAmount = orderInfo.USDT.binanceBalance / USDTHB;
+  } else {
+    coinBalance = orderInfo[coinName].binanceBalance;
+    fiatAmount = orderInfo.THB.bkBalance;
+  }
+  const recoverableAmount = calculateCoinAmount(coinName, fiatAmount);
   console.log(
-    `Calculate adjusted amount for ${coinName}, Amount : ${amt}, Balance : ${balance}, Trade limit remaining : ${
+    `Calculate adjusted amount for ${coinName}, Amount : ${amt}, Balance : ${coinBalance}, Recoverable Amount : ${recoverableAmount}, Trade limit remaining : ${
       maxTradingAmount - currentTradingAmount + currentOrderAmount
     }`,
   );
   const adjustedAmount = Math.min(
     maxTradingAmount - currentTradingAmount + currentOrderAmount,
-    Math.min(amt, balance),
+    amt,
+    coinBalance,
+    recoverableAmount,
   );
   return roundLotSize(coinName, adjustedAmount);
 }
@@ -303,23 +360,6 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     isPlacingAskOrder = false;
     checkOrderMatchQueue(coinName);
   }
-}
-
-function getBookOrders(coinName) {
-  if (isBitkubPremium) {
-    return {
-      highExchangeBidOrders: orderInfo[coinName].bkBidOrders,
-      highExchangeAskOrders: orderInfo[coinName].bkAskOrders,
-      lowExchangeBidOrders: orderInfo[coinName].binanceBidOrders,
-      lowExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
-    };
-  }
-  return {
-    highExchangeBidOrders: orderInfo[coinName].binanceBidOrders,
-    highExchangeAskOrders: orderInfo[coinName].binanceAskOrders,
-    lowExchangeBidOrders: orderInfo[coinName].bkBidOrders,
-    lowExchangeAskOrders: orderInfo[coinName].bkAskOrders,
-  };
 }
 
 async function onOrderBookChangeHandler(coinName) {
