@@ -1,10 +1,8 @@
 import {
-  getAskOrders as getBitkubAskOrders,
   getBalance as getBitkubBalance,
   placeBid as placeBitkubBid,
 } from './connections/bitkub';
 import {
-  getAskOrders as getBinanceAskOrders,
   getWallet as getBinanceWallet,
   placeBid as placeBinanceBid,
   getExchangeInfo,
@@ -42,6 +40,7 @@ function getTradeCoins() {
   });
   return tradeCoins;
 }
+
 function removeUntradeCoin(wallet) {
   const trade = {};
   tradeCoins.forEach((tradeCoin) => {
@@ -59,6 +58,7 @@ async function getAndFormatBitkubWallet() {
   });
   return removeUntradeCoin(formatted);
 }
+
 async function getAndFormatBinanceWallet() {
   const rawBinanceWallet = await getBinanceWallet();
   const formatted = indexBy(rawBinanceWallet, 'coin', formatBinanceWallet);
@@ -157,34 +157,6 @@ async function getBinanceLotSize() {
   return lotsize;
 }
 
-async function notifyIfPriceDiff() {
-  const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
-  tradeCoins.forEach(async (tradeCoin) => {
-    const { bkSymbol, binanceSymbol } = trackedCoin[tradeCoin];
-    const bitkubAskOrders = await getBitkubAskOrders(bkSymbol, 1);
-    const bitkubLowestAsk = bitkubAskOrders[0][3];
-    const binanceAskOrders = await getBinanceAskOrders(binanceSymbol, 1);
-    const binanceLowestAskUsd = binanceAskOrders[0].price;
-    const binanceLowestAskThb = binanceLowestAskUsd * Number(process.env.USDTHB);
-    const diff = Math.abs(bitkubLowestAsk - binanceLowestAskThb);
-    const pdiff = (diff / Math.min(bitkubLowestAsk, binanceLowestAskThb)) * 100;
-    console.log(`[PRICEDIFF(${tradeCoin})] Bitkub lowest ask price: ${bitkubLowestAsk}`);
-    console.log(
-      `[PRICEDIFF(${tradeCoin})] Binance lowest ask price: ${binanceLowestAskThb.toFixed(
-        2,
-      )}(${Number(binanceLowestAskUsd).toFixed(2)}(USD))`,
-    );
-    console.log(`[PRICEDIFF(${tradeCoin})] Price diff: ${pdiff.toFixed(2)}%`);
-    if (pdiff > threshold) {
-      notify({
-        message: `[PRICEDIFF(${tradeCoin})] bitkub: ${bitkubLowestAsk}, binance: ${binanceLowestAskThb.toFixed(
-          2,
-        )}, diff: ${pdiff.toFixed(2)}%, threshold: ${threshold}%`,
-      });
-    }
-  });
-}
-
 export default async function startAuditor() {
   const { AUDIT_INTERVAL } = process.env;
   tradeCoins = getTradeCoins();
@@ -199,6 +171,5 @@ export default async function startAuditor() {
 
   setInterval(() => {
     ensureNoPositionLeft();
-    notifyIfPriceDiff();
   }, AUDIT_INTERVAL);
 }

@@ -1,0 +1,42 @@
+import { getAskOrders as getBitkubAskOrders } from './connections/bitkub';
+import { getAskOrders as getBinanceAskOrders } from './connections/binance';
+import trackedCoin from './constant';
+import { notify } from './connections/lineNotify';
+
+const console = require('./console')('PRICE DIFF');
+
+async function priceDiff() {
+  const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
+  Object.keys(trackedCoin).forEach(async (coinName) => {
+    const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
+    const bitkubAskOrders = await getBitkubAskOrders(bkSymbol, 1);
+    const bitkubLowestAsk = bitkubAskOrders[0][3];
+    const binanceAskOrders = await getBinanceAskOrders(binanceSymbol, 1);
+    const binanceLowestAskUsd = binanceAskOrders[0].price;
+    const binanceLowestAskThb = binanceLowestAskUsd * Number(process.env.USDTHB);
+    const diff = Math.abs(bitkubLowestAsk - binanceLowestAskThb);
+    const pdiff = (diff / Math.min(bitkubLowestAsk, binanceLowestAskThb)) * 100;
+    console.log(`[PRICEDIFF(${coinName})] Bitkub lowest ask price: ${bitkubLowestAsk}`);
+    console.log(
+      `[PRICEDIFF(${coinName})] Binance lowest ask price: ${binanceLowestAskThb.toFixed(
+        2,
+      )}(${Number(binanceLowestAskUsd).toFixed(2)}(USD))`,
+    );
+    console.log(`[PRICEDIFF(${coinName})] Price diff: ${pdiff.toFixed(2)}%`);
+    if (pdiff > threshold) {
+      notify({
+        message: `[PRICEDIFF(${coinName})] bitkub: ${bitkubLowestAsk}, binance: ${binanceLowestAskThb.toFixed(
+          2,
+        )}, diff: ${pdiff.toFixed(2)}%, threshold: ${threshold}%`,
+      });
+    }
+  });
+}
+
+export default async function startPriceDiff() {
+  const { AUDIT_INTERVAL } = process.env;
+
+  setInterval(() => {
+    priceDiff();
+  }, AUDIT_INTERVAL);
+}

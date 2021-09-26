@@ -2,11 +2,11 @@ import { getFundsPage as getBitkubHealth } from './connections/bitkub';
 import { notify } from './connections/lineNotify';
 import trackedCoin from './constant';
 
-const console = require('./console')('HEALTHCHECK');
+const console = require('./console')('HEALTH CHECK');
 
 const health = {};
 
-async function healthcheck() {
+async function healthCheck() {
   const bitkubHealth = await getBitkubHealth();
 
   health.BITKUB = bitkubHealth;
@@ -29,10 +29,10 @@ async function healthcheck() {
   }
 }
 
-export default async function startHealthcheck() {
+export default async function startHealthCheck() {
   const { AUDIT_INTERVAL } = process.env;
 
   setInterval(() => {
-    healthcheck();
+    healthCheck();
   }, AUDIT_INTERVAL);
 }

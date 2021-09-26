@@ -1,11 +1,13 @@
-import startHealthcheck from './healthcheck';
+import startHealthCheck from './healthCheck';
+import startPriceDiff from './priceDiff';
 
 require('dotenv').config();
 
 console.log('crypto-bot-notify running:');
 (async function main() {
   try {
-    startHealthcheck();
+    startHealthCheck();
+    startPriceDiff();
   } catch (error) {
     console.log(error);
   }
