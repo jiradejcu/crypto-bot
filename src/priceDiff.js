@@ -9,6 +9,7 @@ async function priceDiff() {
   const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
   Object.keys(trackedCoin).forEach(async (coinName) => {
     const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
+    if (!bkSymbol || !binanceSymbol) return;
     const bitkubAskOrders = await getBitkubAskOrders(bkSymbol, 1);
     const bitkubLowestAsk = bitkubAskOrders[0][3];
     const binanceAskOrders = await getBinanceAskOrders(binanceSymbol, 1);
