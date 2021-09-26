@@ -121,7 +121,7 @@ function getBookOrders(coinName) {
   };
 }
 
-function calculateFiatAmount(coinName, coinAmount) {
+export function calculateFiatAmount(coinName, coinAmount) {
   const { lowExchangeAskOrders:askOrders } = getBookOrders(coinName);
   const bids = [];
   let fiatAmount = 0;
@@ -151,7 +151,7 @@ function calculateFiatAmount(coinName, coinAmount) {
   return fiatAmount;
 }
 
-function calculateCoinAmount(coinName, fiatAmount) {
+export function calculateCoinAmount(coinName, fiatAmount) {
   const { lowExchangeAskOrders:askOrders } = getBookOrders(coinName);
   const bids = [];
   let coinAmount = 0;

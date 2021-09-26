@@ -11,7 +11,7 @@ import {
 } from './connections/binance';
 import {
   roundLotSize,
-  calcFiatAmount,
+  calculateFiatAmount,
   tradeIsPlacingBidOrder,
   tradeIsPlacingAskOrder,
 } from './trade';
@@ -123,7 +123,7 @@ async function ensureNoPositionLeft() {
           `${coinName}: position diff ${totalSell - totalBuy} exceeds ${lotsize[coinName]} `,
         );
         const amount = roundLotSize(coinName, totalSell - totalBuy);
-        const fiatAmount = calcFiatAmount(coinName, amount);
+        const fiatAmount = calculateFiatAmount(coinName, amount);
         notify({
           message: `${coinName} position not 0 (sell=${totalSell}, buy=${totalBuy}), must bid ${bkSymbol} ${fiatAmount}[THB]@market from binance`,
         });
