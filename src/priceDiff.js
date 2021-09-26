@@ -3,7 +3,8 @@ import { getAskOrders as getBinanceAskOrders } from './connections/binance';
 import trackedCoin from './constant';
 import { notify } from './connections/lineNotify';
 
-const console = require('./console')('PRICE DIFF');
+const prefix = 'PRICE DIFF';
+const console = require('./console')(prefix);
 
 async function priceDiff() {
   const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
@@ -17,16 +18,16 @@ async function priceDiff() {
     const binanceLowestAskThb = binanceLowestAskUsd * Number(process.env.USDTHB);
     const diff = Math.abs(bitkubLowestAsk - binanceLowestAskThb);
     const pdiff = (diff / Math.min(bitkubLowestAsk, binanceLowestAskThb)) * 100;
-    console.log(`[PRICEDIFF(${coinName})] Bitkub lowest ask price: ${bitkubLowestAsk}`);
+    console.log(`[${prefix} (${coinName})] Bitkub lowest ask price: ${bitkubLowestAsk}`);
     console.log(
-      `[PRICEDIFF(${coinName})] Binance lowest ask price: ${binanceLowestAskThb.toFixed(
+      `[${prefix} (${coinName})] Binance lowest ask price: ${binanceLowestAskThb.toFixed(
         2,
       )}(${Number(binanceLowestAskUsd).toFixed(2)}(USD))`,
     );
-    console.log(`[PRICEDIFF(${coinName})] Price diff: ${pdiff.toFixed(2)}%`);
+    console.log(`[${prefix} (${coinName})] Price diff: ${pdiff.toFixed(2)}%`);
     if (pdiff > threshold) {
       notify({
-        message: `[PRICEDIFF(${coinName})] bitkub: ${bitkubLowestAsk}, binance: ${binanceLowestAskThb.toFixed(
+        message: `[${prefix} (${coinName})] bitkub: ${bitkubLowestAsk}, binance: ${binanceLowestAskThb.toFixed(
           2,
         )}, diff: ${pdiff.toFixed(2)}%, threshold: ${threshold}%`,
       });

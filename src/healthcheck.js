@@ -2,7 +2,8 @@ import { getFundsPage as getBitkubHealth } from './connections/bitkub';
 import { notify } from './connections/lineNotify';
 import trackedCoin from './constant';
 
-const console = require('./console')('HEALTH CHECK');
+const prefix = 'HEALTH CHECK';
+const console = require('./console')(prefix);
 
 const health = {};
 
@@ -16,10 +17,10 @@ async function healthCheck() {
 
   health.BITKUB.forEach((coinHealth) => {
     const coinName = coinHealth.alias;
-    console.log(`${coinName} withdrawal status: ${coinHealth.can_withdraw}`);
+    console.log(`[${prefix} (${coinName})] withdrawal status: ${coinHealth.can_withdraw}`);
     if (trackedCoinList.includes(coinName)) {
       if (health[coinName] && health[coinName].can_withdraw !== coinHealth.can_withdraw) {
-        message += `${coinName} withdrawal status: ${health[coinName].can_withdraw} =>  ${coinHealth.can_withdraw} `;
+        message += `[${prefix} (${coinName})] withdrawal status: ${health[coinName].can_withdraw} =>  ${coinHealth.can_withdraw} `;
       }
       health[coinName] = coinHealth;
     }
