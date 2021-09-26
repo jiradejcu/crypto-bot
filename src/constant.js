@@ -18,4 +18,7 @@ export default {
     trade: false,
     bkSymbol: 'THB_USDT',
   },
+  THB: {
+    trade: false,
+  },
 };

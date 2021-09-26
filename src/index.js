@@ -40,7 +40,7 @@ console.log('crypto-bot running:');
 
     Object.keys(trackedCoin).forEach((coinName) => {
       const { trade, bkSymbol, binanceSymbol } = trackedCoin[coinName];
-      const bkSymbolId = bkSymbols.result.find((item) => item.symbol === bkSymbol).id;
+      const { id: bkSymbolId } = {...bkSymbols.result.find((item) => item.symbol === bkSymbol)};
       const bkBalance = Number(bkWallet[coinName]);
       const binanceWalletItem = binanceWallet.find((item) => item.coin === coinName);
       const binanceBalance = Number(binanceWalletItem ? binanceWalletItem.free : 0);
@@ -58,15 +58,6 @@ console.log('crypto-bot running:');
       }
     });
     logOrderInfo();
-
-    // const { binanceSymbol: symbol } = trackedCoin.ALPHA;
-    // const { bkSymbol: symbol } = trackedCoin.ALPHA;
-    // console.log(await placeBid(symbol, 20, 21.0));
-    // console.log(await placeAsk(symbol, 20, 24.0));
-    // Binance cancel by symbol
-    // console.log(await cancelOrder(symbol));
-    // Bitkub cancel by hash
-    // console.log(await cancelOrder(hash));
   } catch (error) {
     console.log(error);
   }
