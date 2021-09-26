@@ -14,6 +14,50 @@ export default {
     bkSymbol: 'THB_ADA',
     binanceSymbol: 'ADAUSDT',
   },
+  ETH: {
+    trade: false,
+    bkSymbol: 'THB_ETH',
+    binanceSymbol: 'ETHUSDT',
+  },
+  DOGE: {
+    trade: false,
+    bkSymbol: 'THB_DOGE',
+    binanceSymbol: 'DOGEUSDT',
+  },
+  POW: {
+    trade: false,
+    bkSymbol: 'THB_POW',
+  },
+  BNB: {
+    trade: false,
+    bkSymbol: 'THB_BNB',
+    binanceSymbol: 'BNBUSDT',
+  },
+  IOST: {
+    trade: false,
+    bkSymbol: 'THB_IOST',
+    binanceSymbol: 'IOSTUSDT',
+  },
+  DOT: {
+    trade: false,
+    bkSymbol: 'THB_DOT',
+    binanceSymbol: 'DOTUSDT',
+  },
+  LINK: {
+    trade: false,
+    bkSymbol: 'THB_LINK',
+    binanceSymbol: 'LINKUSDT',
+  },
+  UNI: {
+    trade: false,
+    bkSymbol: 'THB_UNI',
+    binanceSymbol: 'UNIUSDT',
+  },
+  NEAR: {
+    trade: false,
+    bkSymbol: 'THB_NEAR',
+    binanceSymbol: 'NEARUSDT',
+  },
   USDT: {
     trade: false,
     bkSymbol: 'THB_USDT',
