@@ -29,7 +29,7 @@ async function priceDiff() {
     if (coin.priceDiff) {
       console.log(`[${prefix} (${coinName})] Previous price diff: ${coin.priceDiff.toFixed(2)}%`);
     }
-    if (coin.priceDiff && Math.abs(pdiff - coin.priceDiff) / coin.priceDiff > 0.1) {
+    if (coin.priceDiff && Math.abs(pdiff - coin.priceDiff) / coin.priceDiff > 0.2) {
       delete coin.priceDiff;
     }
     if (pdiff > threshold && !coin.priceDiff) {
