@@ -8,6 +8,7 @@ const console = require('./console')(prefix);
 
 async function priceDiff() {
   const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
+  const suppressHhreshold = Number(process.env.AUDIT_PRICE_DIFF_SUPPRESS_THRESHOLD);
   Object.keys(trackedCoin).forEach(async (coinName) => {
     const coin = trackedCoin[coinName];
     const { bkSymbol, binanceSymbol } = coin;
@@ -29,7 +30,7 @@ async function priceDiff() {
     if (coin.priceDiff) {
       console.log(`[${prefix} (${coinName})] Previous price diff: ${coin.priceDiff.toFixed(2)}%`);
     }
-    if (coin.priceDiff && Math.abs(pdiff - coin.priceDiff) / coin.priceDiff > 0.3) {
+    if (coin.priceDiff && Math.abs(pdiff - coin.priceDiff) / coin.priceDiff > suppressHhreshold) {
       delete coin.priceDiff;
     }
     if (pdiff > threshold && !coin.priceDiff) {
