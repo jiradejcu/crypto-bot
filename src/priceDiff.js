@@ -38,7 +38,9 @@ async function priceDiff() {
       notify({
         message: `[${prefix} (${coinName})] bitkub: ${bitkubLowestAsk}, binance: ${binanceLowestAskThb.toFixed(
           2,
-        )}, diff: ${pdiff.toFixed(2)}%, threshold: ${threshold}%`,
+        )}, diff: ${pdiff.toFixed(2)}%, threshold: ${threshold}%, USD rate: ${Number(
+          process.env.USDTHB,
+        )}`,
       });
     }
   });
