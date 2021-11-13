@@ -1,12 +1,11 @@
 import { getAskOrders as getBitkubAskOrders } from './connections/bitkub';
 import { getAskOrders as getBinanceAskOrders } from './connections/binance';
-import trackedCoin from './constant';
 import { notify } from './connections/lineNotify';
 
 const prefix = 'PRICE DIFF';
 const console = require('./console')(prefix);
 
-async function priceDiff() {
+async function priceDiff(trackedCoin) {
   const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
   const suppressThreshold = Number(process.env.AUDIT_PRICE_DIFF_SUPPRESS_THRESHOLD);
   Object.keys(trackedCoin).forEach(async (coinName) => {
@@ -14,8 +13,12 @@ async function priceDiff() {
     const { bkSymbol, binanceSymbol } = coin;
     if (!bkSymbol || !binanceSymbol) return;
     const bitkubAskOrders = await getBitkubAskOrders(bkSymbol, 1);
-    const bitkubLowestAsk = bitkubAskOrders[0][3];
     const binanceAskOrders = await getBinanceAskOrders(binanceSymbol, 1);
+    // Dont do anything if there is not ask order either on bk or binance
+    if (!bitkubAskOrders[0] || !binanceAskOrders[0]) {
+      return;
+    }
+    const bitkubLowestAsk = bitkubAskOrders[0][3];
     const binanceLowestAskUsd = binanceAskOrders[0].price;
     const binanceLowestAskThb = binanceLowestAskUsd * Number(process.env.USDTHB);
     const diff = Math.abs(bitkubLowestAsk - binanceLowestAskThb);
@@ -46,10 +49,10 @@ async function priceDiff() {
   });
 }
 
-export default async function startPriceDiff() {
+export default async function startPriceDiff(trackedCoin) {
   const { AUDIT_INTERVAL } = process.env;
 
   setInterval(() => {
-    priceDiff();
+    priceDiff(trackedCoin);
   }, AUDIT_INTERVAL);
 }

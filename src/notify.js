@@ -1,13 +1,37 @@
-import startHealthCheck from './healthCheck';
+import startHealthCheck from './healthcheck';
 import startPriceDiff from './priceDiff';
+import { getSymbols as getBitkubSymbols } from './connections/bitkub';
+import { getExchangeInfo as getBinanceExchangeInfo } from './connections/binance';
+import { intersect } from './helpers/array';
 
 require('dotenv').config();
 
 console.log('crypto-bot-notify running:');
+
+async function getIntersectSymbolNames() {
+  const bkSymbols = await getBitkubSymbols();
+  const bkSymbolNames = bkSymbols.result.map(({ symbol }) => symbol.slice(4));
+  const binanceExchangeInfo = await getBinanceExchangeInfo();
+  const binanceSymbolNames = binanceExchangeInfo.symbols
+    .map(({ symbol }) => symbol)
+    .filter((symbol) => /USDT$/.test(symbol))
+    .map((symbol) => symbol.slice(0, symbol.length - 4));
+  const intersectSymbolNames = intersect(bkSymbolNames, binanceSymbolNames);
+  return intersectSymbolNames;
+}
+
 (async function main() {
+  const symbolNames = await getIntersectSymbolNames();
+  const trackedCoin = {};
+  symbolNames.forEach((symbolName) => {
+    trackedCoin[symbolName] = {
+      bkSymbol: `THB_${symbolName}`,
+      binanceSymbol: `${symbolName}USDT`,
+    };
+  });
   try {
     startHealthCheck();
-    startPriceDiff();
+    startPriceDiff(trackedCoin);
   } catch (error) {
     console.log(error);
   }

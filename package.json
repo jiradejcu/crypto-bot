@@ -23,6 +23,7 @@
     "dev": "babel-node ./src/index.js",
     "dev:watch": "nodemon --exec babel-node ./src/index.js",
     "dev:balancecheck": "babel-node ./src/balancecheck.js",
+    "dev:notify": "nodemon --exec babel-node ./src/notify.js",
     "build": "babel -d dist src",
     "prestart": "yarn build",
     "start": "node ./dist/index.js",
