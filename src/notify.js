@@ -10,7 +10,9 @@ console.log('crypto-bot-notify running:');
 
 async function getIntersectSymbolNames() {
   const bkSymbols = await getBitkubSymbols();
-  const bkSymbolNames = bkSymbols.result.map(({ symbol }) => symbol.slice(4));
+  const bkSymbolNames = bkSymbols.result
+    .filter(({ symbol }) => symbol !== 'THB_CTXC')
+    .map(({ symbol }) => symbol.slice(4));
   const binanceExchangeInfo = await getBinanceExchangeInfo();
   const binanceSymbolNames = binanceExchangeInfo.symbols
     .map(({ symbol }) => symbol)
