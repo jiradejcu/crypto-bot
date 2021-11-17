@@ -1,4 +1,4 @@
-import startHealthCheck from './healthcheck';
+import startHealthCheck from './healthCheck';
 import startPriceDiff from './priceDiff';
 import { getSymbols as getBitkubSymbols } from './connections/bitkub';
 import { getExchangeInfo as getBinanceExchangeInfo } from './connections/binance';
@@ -32,7 +32,7 @@ async function getIntersectSymbolNames() {
     };
   });
   try {
-    startHealthCheck();
+    startHealthCheck(trackedCoin);
     startPriceDiff(trackedCoin);
   } catch (error) {
     console.log(error);
