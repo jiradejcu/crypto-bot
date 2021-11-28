@@ -8,6 +8,8 @@ const console = require('./console')(prefix);
 async function priceDiff(trackedCoin) {
   const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
   const suppressThreshold = Number(process.env.AUDIT_PRICE_DIFF_SUPPRESS_THRESHOLD);
+  const usdtAskOrders = await getBitkubAskOrders('THB_USDT', 1);
+  const USDTTHB = usdtAskOrders[0][3];
   Object.keys(trackedCoin).forEach(async (coinName) => {
     const coin = trackedCoin[coinName];
     const { bkSymbol, binanceSymbol } = coin;
@@ -20,14 +22,14 @@ async function priceDiff(trackedCoin) {
     }
     const bitkubLowestAsk = bitkubAskOrders[0][3];
     const binanceLowestAskUsd = binanceAskOrders[0].price;
-    const binanceLowestAskThb = binanceLowestAskUsd * Number(process.env.USDTHB);
+    const binanceLowestAskThb = binanceLowestAskUsd * USDTTHB;
     const diff = Math.abs(bitkubLowestAsk - binanceLowestAskThb);
     const pdiff = (diff / Math.min(bitkubLowestAsk, binanceLowestAskThb)) * 100;
     console.log(`[${prefix} (${coinName})] Bitkub lowest ask price: ${bitkubLowestAsk}`);
     console.log(
       `[${prefix} (${coinName})] Binance lowest ask price: ${binanceLowestAskThb.toFixed(
         2,
-      )}(${Number(binanceLowestAskUsd).toFixed(2)}(USD))`,
+      )} (${Number(binanceLowestAskUsd).toFixed(2)} USD)`,
     );
     console.log(`[${prefix} (${coinName})] Price diff: ${pdiff.toFixed(2)}%`);
     if (coin.priceDiff) {
@@ -41,9 +43,7 @@ async function priceDiff(trackedCoin) {
       notify({
         message: `[${prefix} (${coinName})] bitkub: ${bitkubLowestAsk}, binance: ${binanceLowestAskThb.toFixed(
           2,
-        )}, diff: ${pdiff.toFixed(2)}%, threshold: ${threshold}%, USD rate: ${Number(
-          process.env.USDTHB,
-        )}`,
+        )}, diff: ${pdiff.toFixed(2)}%, threshold: ${threshold}%, USDT rate: ${USDTTHB}`,
       });
     }
   });
