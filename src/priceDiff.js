@@ -8,6 +8,7 @@ const console = require('./console')(prefix);
 async function priceDiff(trackedCoin) {
   const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
   const suppressThreshold = Number(process.env.AUDIT_PRICE_DIFF_SUPPRESS_THRESHOLD);
+  const priceDiffTimeout = Number(process.env.AUDIT_PRICE_DIFF_TIMEOUT);
   const usdtAskOrders = await getBitkubAskOrders('THB_USDT', 1);
   const USDTTHB = usdtAskOrders[0][3];
   Object.keys(trackedCoin).forEach(async (coinName) => {
@@ -35,11 +36,16 @@ async function priceDiff(trackedCoin) {
     if (coin.priceDiff) {
       console.log(`[${prefix} (${coinName})] Previous price diff: ${coin.priceDiff.toFixed(2)}%`);
     }
-    if (coin.priceDiff && Math.abs(pdiff - coin.priceDiff) / coin.priceDiff > suppressThreshold) {
+    if (coin.priceDiff && (pdiff - coin.priceDiff) / coin.priceDiff > suppressThreshold) {
       delete coin.priceDiff;
     }
     if (pdiff > threshold && !coin.priceDiff) {
       coin.priceDiff = pdiff;
+      if (coin.priceDiffTimeout) clearTimeout(coin.priceDiffTimeout);
+      coin.priceDiffTimeout = setTimeout(() => {
+        delete coin.priceDiff;
+        delete coin.priceDiffTimeout;
+      }, priceDiffTimeout);
       notify({
         message: `[${prefix} (${coinName})] bitkub: ${bitkubLowestAsk}, binance: ${binanceLowestAskThb.toFixed(
           2,
