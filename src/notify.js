@@ -1,5 +1,6 @@
 import startHealthCheck from './healthCheck';
 import startPriceDiff from './priceDiff';
+import { notify } from './connections/lineNotify';
 import { getSymbols as getBitkubSymbols } from './connections/bitkub';
 import { getExchangeInfo as getBinanceExchangeInfo } from './connections/binance';
 import { intersect } from './helpers/array';
@@ -34,6 +35,7 @@ async function getIntersectSymbolNames() {
   try {
     startHealthCheck(trackedCoin);
     startPriceDiff(trackedCoin);
+    await notify({ message : 'Notification Bot Started!' });
   } catch (error) {
     console.log(error);
   }
