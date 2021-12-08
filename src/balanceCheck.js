@@ -1,7 +1,5 @@
 import { getBalance as getBitkubWallet } from './connections/bitkub';
 import { getWallet as getBinanceWallet } from './connections/binance';
-import { notify } from './connections/lineNotify';
-import trackedCoin from './constant';
 
 const console = require('./console')('BALANCECHECK');
 
