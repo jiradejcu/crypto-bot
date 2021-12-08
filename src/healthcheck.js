@@ -19,7 +19,9 @@ async function healthCheck(trackedCoin) {
     console.log(`[${prefix} (${coinName})] withdrawal status: ${coinHealth.can_withdraw}`);
     if (trackedCoinList.includes(coinName)) {
       if (health[coinName] && health[coinName].can_withdraw !== coinHealth.can_withdraw) {
-        message += `[${prefix} (${coinName})] withdrawal status: ${health[coinName].can_withdraw} =>  ${coinHealth.can_withdraw} `;
+        message += `[${prefix} (${coinName})] withdrawal status: ${
+          health[coinName].can_withdraw
+        } => ${coinHealth.can_withdraw === 1 ? 'enabled' : 'disabled'}\n`;
       }
       health[coinName] = coinHealth;
     }
