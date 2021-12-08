@@ -35,7 +35,7 @@ async function getIntersectSymbolNames() {
   try {
     startHealthCheck(trackedCoin);
     startPriceDiff(trackedCoin);
-    await notify({ message : 'Notification Bot Started!' });
+    await notify({ message : 'ยามเริ่มงานแล้วจ้าา' });
   } catch (error) {
     console.log(error);
   }
@@ -43,5 +43,6 @@ async function getIntersectSymbolNames() {
 
 process.on('SIGINT', async () => {
   console.log('receive SIGINT');
+  await notify({ message : 'ยามไปพักก่อนน้าา' });
   process.exit();
 });
