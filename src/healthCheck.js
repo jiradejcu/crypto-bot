@@ -10,23 +10,27 @@ async function healthCheck(trackedCoin) {
   const bitkubHealth = await getBitkubHealth();
 
   health.BITKUB = bitkubHealth;
-  let message = '';
+  const messages = [];
 
   const trackedCoinList = Object.keys(trackedCoin);
 
   health.BITKUB.forEach((coinHealth) => {
     const coinName = coinHealth.alias;
-    console.log(`[${prefix} (${coinName})] withdrawal status: ${coinHealth.can_withdraw}`);
+    console.log(`[${prefix}] ${coinName} withdrawal status: ${coinHealth.can_withdraw}`);
     if (trackedCoinList.includes(coinName)) {
       if (health[coinName] && health[coinName].can_withdraw !== coinHealth.can_withdraw) {
-        message += `[${prefix} (${coinName})] withdrawal status: ${
-          health[coinName].can_withdraw
-        } => ${coinHealth.can_withdraw === 1 ? 'enabled' : 'disabled'}\n`;
+        const withdrawalMessage = (status) => (status === 1 ? 'enabled' : 'disabled');
+        messages.push(
+          `${coinName} withdrawal: ${withdrawalMessage(
+            health[coinName].can_withdraw,
+          )} => ${withdrawalMessage(coinHealth.can_withdraw)}`,
+        );
       }
       health[coinName] = coinHealth;
     }
   });
-  if (message !== '') {
+  if (messages.length > 0) {
+    const message = `[${prefix}]\n${messages.join('\n')}`;
     await notify({ message });
   }
 }
