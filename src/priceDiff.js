@@ -27,15 +27,15 @@ async function priceDiff(trackedCoin) {
     const diff = Math.abs(bitkubLowestAsk - binanceLowestAskThb);
     const isBitkubPremium = bitkubLowestAsk - binanceLowestAskThb > 0;
     const pdiff = (diff / Math.min(bitkubLowestAsk, binanceLowestAskThb)) * 100;
-    console.log(`[${prefix}] ${coinName} bitkub lowest ask price: ${bitkubLowestAsk}`);
+    console.log(`${coinName} bitkub lowest ask price: ${bitkubLowestAsk}`);
     console.log(
-      `[${prefix}] ${coinName} binance lowest ask price: ${binanceLowestAskThb.toFixed(
-        2,
-      )} (${Number(binanceLowestAskUsd).toFixed(2)} USD)`,
+      `${coinName} binance lowest ask price: ${binanceLowestAskThb.toFixed(2)} (${Number(
+        binanceLowestAskUsd,
+      ).toFixed(2)} USD)`,
     );
-    console.log(`[${prefix}] ${coinName} Price diff: ${pdiff.toFixed(2)}%`);
+    console.log(`${coinName} Price diff: ${pdiff.toFixed(2)}%`);
     if (coin.priceDiff) {
-      console.log(`[${prefix}] ${coinName} Previous price diff: ${coin.priceDiff.toFixed(2)}%`);
+      console.log(`${coinName} Previous price diff: ${coin.priceDiff.toFixed(2)}%`);
     }
     if (coin.priceDiff && (pdiff - coin.priceDiff) / coin.priceDiff > suppressThreshold) {
       delete coin.priceDiff;

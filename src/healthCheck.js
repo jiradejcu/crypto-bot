@@ -16,7 +16,7 @@ async function healthCheck(trackedCoin) {
 
   health.BITKUB.forEach((coinHealth) => {
     const coinName = coinHealth.alias;
-    console.log(`[${prefix}] ${coinName} withdrawal status: ${coinHealth.can_withdraw}`);
+    console.log(`${coinName} withdrawal status: ${coinHealth.can_withdraw}`);
     if (trackedCoinList.includes(coinName)) {
       if (health[coinName] && health[coinName].can_withdraw !== coinHealth.can_withdraw) {
         const withdrawalMessage = (status) => (status === 1 ? 'enabled' : 'disabled');
