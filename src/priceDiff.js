@@ -25,16 +25,17 @@ async function priceDiff(trackedCoin) {
     const binanceLowestAskUsd = binanceAskOrders[0].price;
     const binanceLowestAskThb = binanceLowestAskUsd * USDTTHB;
     const diff = Math.abs(bitkubLowestAsk - binanceLowestAskThb);
+    const isBitkubPremium = bitkubLowestAsk - binanceLowestAskThb > 0;
     const pdiff = (diff / Math.min(bitkubLowestAsk, binanceLowestAskThb)) * 100;
-    console.log(`[${prefix} (${coinName})] Bitkub lowest ask price: ${bitkubLowestAsk}`);
+    console.log(`[${prefix}] ${coinName} bitkub lowest ask price: ${bitkubLowestAsk}`);
     console.log(
-      `[${prefix} (${coinName})] Binance lowest ask price: ${binanceLowestAskThb.toFixed(
+      `[${prefix}] ${coinName} binance lowest ask price: ${binanceLowestAskThb.toFixed(
         2,
       )} (${Number(binanceLowestAskUsd).toFixed(2)} USD)`,
     );
-    console.log(`[${prefix} (${coinName})] Price diff: ${pdiff.toFixed(2)}%`);
+    console.log(`[${prefix}] ${coinName} Price diff: ${pdiff.toFixed(2)}%`);
     if (coin.priceDiff) {
-      console.log(`[${prefix} (${coinName})] Previous price diff: ${coin.priceDiff.toFixed(2)}%`);
+      console.log(`[${prefix}] ${coinName} Previous price diff: ${coin.priceDiff.toFixed(2)}%`);
     }
     if (coin.priceDiff && (pdiff - coin.priceDiff) / coin.priceDiff > suppressThreshold) {
       delete coin.priceDiff;
@@ -47,9 +48,11 @@ async function priceDiff(trackedCoin) {
         delete coin.priceDiffTimeout;
       }, priceDiffTimeout);
       notify({
-        message: `[${prefix} (${coinName})] bitkub: ${bitkubLowestAsk}, binance: ${binanceLowestAskThb.toFixed(
+        message: `[${prefix}] ${coinName}\nbitkub: ${bitkubLowestAsk} ${
+          isBitkubPremium ? '>' : '<'
+        } binance: ${binanceLowestAskThb.toFixed(2)}\ndiff: ${pdiff.toFixed(
           2,
-        )}, diff: ${pdiff.toFixed(2)}%, threshold: ${threshold}%, USDT rate: ${USDTTHB}`,
+        )}%, USDT rate: ${USDTTHB}`,
       });
     }
   });
