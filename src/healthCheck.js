@@ -7,6 +7,7 @@ const console = require('./console')(prefix);
 const health = {};
 
 async function healthCheck(trackedCoin) {
+  const healthCheckTimeout = Number(process.env.AUDIT_HEALTHCHECK_TIMEOUT);
   const bitkubHealth = await getBitkubHealth();
 
   health.BITKUB = bitkubHealth;
@@ -18,7 +19,11 @@ async function healthCheck(trackedCoin) {
     const coinName = coinHealth.alias;
     console.log(`${coinName} withdrawal status: ${coinHealth.can_withdraw}`);
     if (trackedCoinList.includes(coinName)) {
-      if (health[coinName] && health[coinName].can_withdraw !== coinHealth.can_withdraw) {
+      if (
+        health[coinName] &&
+        health[coinName].can_withdraw !== coinHealth.can_withdraw &&
+        !health[coinName].timeout
+      ) {
         const withdrawalMessage = (status) => (status === 1 ? 'enabled' : 'disabled');
         messages.push(
           `${coinName} withdrawal: ${withdrawalMessage(
@@ -26,7 +31,13 @@ async function healthCheck(trackedCoin) {
           )} => ${withdrawalMessage(coinHealth.can_withdraw)}`,
         );
       }
-      health[coinName] = coinHealth;
+      if (!health[coinName]) health[coinName] = coinHealth;
+      else health[coinName].can_withdraw = coinHealth.can_withdraw;
+
+      if (health[coinName].timeout) clearTimeout(health[coinName].timeout);
+      health[coinName].timeout = setTimeout(() => {
+        delete health[coinName].timeout;
+      }, healthCheckTimeout);
     }
   });
   if (messages.length > 0) {
