@@ -24,6 +24,9 @@ async function healthCheck(trackedCoin) {
         health[coinName].can_withdraw !== coinHealth.can_withdraw &&
         !health[coinName].timeout
       ) {
+        health[coinName].timeout = setTimeout(() => {
+          delete health[coinName].timeout;
+        }, healthCheckTimeout);
         const withdrawalMessage = (status) => (status === 1 ? 'enabled' : 'disabled');
         messages.push(
           `${coinName} withdrawal: ${withdrawalMessage(
@@ -33,11 +36,6 @@ async function healthCheck(trackedCoin) {
       }
       if (!health[coinName]) health[coinName] = coinHealth;
       else health[coinName].can_withdraw = coinHealth.can_withdraw;
-
-      if (health[coinName].timeout) clearTimeout(health[coinName].timeout);
-      health[coinName].timeout = setTimeout(() => {
-        delete health[coinName].timeout;
-      }, healthCheckTimeout);
     }
   });
   if (messages.length > 0) {
