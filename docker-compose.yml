@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+ node:
+   build: .
+   image: crypto-bot:latest
+   container_name: crypto_robot
+   user: root
+   network_mode: host
+   # command: ./start.sh
+   # command: /app/start.sh
+   command: /bin/bash
+   volumes:
+     - ./:/app/
