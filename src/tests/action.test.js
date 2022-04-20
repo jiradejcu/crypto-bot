@@ -60,7 +60,8 @@ describe("Action", () => {
       let ws = subscribeBitkubOrderBook(bkSymbolId, async (change_str) => {
         if (!isExit){
           const change = JSON.parse(change_str);
-          let bkAction = BitkubAction.create4mReq(change);
+          const factory = new ActionFactory("bitkub");
+          let bkAction = factory.create4mReq(change);
 
           expect(bkAction.event).toBe(change.event);
           expect(JSON.stringify(bkAction.data)).toBe(JSON.stringify(change.data));
@@ -91,7 +92,8 @@ describe("Action", () => {
       let isExit = false;
       subscribeBinanceOrderBook(binanceSymbol, async (change) => {
         if (!isExit){
-          let binanceAction = BinanceAction.create4mReq(change);
+          const factory = new ActionFactory("binance");
+          let binanceAction = factory.create4mReq(change);
 
           expect(binanceAction.symbol).toBe(change.symbol);
           expect(binanceAction.level).toBe(change.level);
