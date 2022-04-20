@@ -173,6 +173,7 @@ export function subscribeOrderBook(symbolId, callback) {
     ws.send(wstoken);
   });
   ws.on('message', callback);
+  return ws;
 }
 
 export function subscribeTradeStream(symbol, callback) {
