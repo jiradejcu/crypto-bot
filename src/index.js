@@ -17,12 +17,12 @@ import {
   subscribeTradeStream as subscribeBinanceTradeStream,
 } from './connections/binance';
 import {
-  logOrderInfo,
+  logState,
   getBinanceOrderbookChangeHandler,
   getBitkubOrderbookChangeHandler,
   getOrderMatchListener,
   cancelCurrentAskOrder,
-  initOrderInfo,
+  initState,
 } from './trade';
 import trackedCoin from './constant';
 import startAuditor from './auditor';
@@ -45,7 +45,7 @@ console.log('crypto-bot running:');
       const binanceWalletItem = binanceWallet.find((item) => item.coin === coinName);
       const binanceBalance = Number(binanceWalletItem ? binanceWalletItem.free : 0);
       const coinInfo = binanceExchangeInfo.symbols.find((item) => item.symbol === binanceSymbol);
-      initOrderInfo(coinName, coinInfo, bkBalance, binanceBalance);
+      initState(coinName, coinInfo, bkBalance, binanceBalance);
       if (process.env.TRADE === 'true' && trade) {
         console.log(`start trade: ${coinName}`);
         subscribeBitkubOrderBook(bkSymbolId, getBitkubOrderbookChangeHandler(coinName));
@@ -57,7 +57,7 @@ console.log('crypto-bot running:');
         }
       }
     });
-    logOrderInfo();
+    logState();
   } catch (error) {
     console.log(error);
   }
