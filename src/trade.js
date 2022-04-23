@@ -10,7 +10,7 @@ import {
 } from './connections/bitkub';
 import trackedCoin from './constant';
 
-import State from './state';
+import {State} from './state';
 
 const console = require('./console')('TRADE');
 
