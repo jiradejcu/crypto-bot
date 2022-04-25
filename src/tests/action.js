@@ -61,3 +61,5 @@ export class ActionFactory{
    return action;
  }
 }
+
+// PlaceBid/PlaceAsk order also need to be an action

@@ -10,7 +10,9 @@ import {
 } from './connections/bitkub';
 import trackedCoin from './constant';
 
+import {ActionFactory} from './tests/action';
 import {State} from './state';
+import {dispatchAction} from './tests/store';
 
 const console = require('./console')('TRADE');
 
@@ -19,6 +21,9 @@ const RATE_DECIMAL = 2;
 const USDTHB = Number(process.env.USDTHB);
 const profitMargin = Number(process.env.PROFIT_MARGIN);
 const maxTradingAmount = Number(process.env.MAX_TRADE_AMOUNT);
+
+const bkActionFactory = new ActionFactory('bitkub');
+const binanceActionFactory = new ActionFactory('binance');
 
 // per-coin or global?
 // let currentTradingAmount = 0;
@@ -423,7 +428,8 @@ async function onOrderBookChangeHandler(coinName) {
 export function getBitkubOrderbookChangeHandler(coinName) {
   return async (change) => {
     console.log(`On Bitkub order changed : ${coinName}`);
-    const { event, data } = JSON.parse(change);
+    const changeObj = JSON.parse(change);
+    const { event, data } = changeObj;
     if (event === 'bidschanged') {
       allStates[coinName].orderInfo.bkBidOrders = data.map((order) => formatBitkubOrder(order));
     } else if (event === 'askschanged') {
@@ -433,6 +439,9 @@ export function getBitkubOrderbookChangeHandler(coinName) {
       allStates[coinName].orderInfo.bkBidOrders = bidOrders.map((order) => formatBitkubOrder(order));
       allStates[coinName].orderInfo.bkAskOrders = askOrders.map((order) => formatBitkubOrder(order));
     }
+
+    let curState = allStates[coinName]; // need deep copy!
+    dispatchAction(curState, bkActionFactory.create4mReq(changeObj));
     onOrderBookChangeHandler(coinName);
   };
 }
@@ -444,6 +453,9 @@ export function getBinanceOrderbookChangeHandler(coinName) {
     const { bids, asks } = change;
     allStates[coinName].orderInfo.binanceBidOrders = bids.map((bid) => formatBinanceOrder(bid));
     allStates[coinName].orderInfo.binanceAskOrders = asks.map((ask) => formatBinanceOrder(ask));
+
+    let curState = allStates[coinName]; // need deep copy!
+    dispatchAction(curState, binanceActionFactory.create4mReq(change));
     onOrderBookChangeHandler(coinName);
   };
 }

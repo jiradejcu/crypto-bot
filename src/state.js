@@ -15,9 +15,9 @@ export class State{
     this.isPlacingBidOrder = false;
     this.orderMatchQueue = [];
     this.orderInfo = {
-      coinInfo: coinInfo,
-      bkBalance: bkBalance,
-      binanceBalance: binanceBalance,
+      coinInfo: coinInfo,               // binanceExchangeInfo.symbols
+      bkBalance: bkBalance,             // coin in BitKub
+      binanceBalance: binanceBalance,   // coin in Binance
       order: undefined,
       bkBidOrders: [],
       bkAskOrders: [],

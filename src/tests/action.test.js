@@ -15,11 +15,7 @@ import {
   subscribeOrderBook as subscribeBinanceOrderBook,
 } from '../connections/binance';
 
-import {
-  // BinanceAction,
-  // BitkubAction,
-  ActionFactory, BinanceAction, BitkubAction
-} from './action';
+import {ActionFactory} from './action';
 
 // describe() describes what the test is testing
 describe("Action", () => {
