@@ -1,4 +1,4 @@
-FROM node:lts-alpine3.15
+FROM node:17.9.0-alpine3.15
 
 RUN apk add bash
 
