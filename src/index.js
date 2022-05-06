@@ -1,37 +1,35 @@
 import {
-  // placeBid,
-  // placeAsk,
-  // cancelOrder,
   getSymbols as getBitkubSymbols,
   getWallet as getBitkubWallet,
   subscribeOrderBook as subscribeBitkubOrderBook,
   subscribeTradeStream as subscribeBitkubTradeStream,
 } from './connections/bitkub';
 import {
-  // placeBid,
-  // placeAsk,
-  // cancelOrder,
   getExchangeInfo as getBinanceExchangeInfo,
   getWallet as getBinanceWallet,
   subscribeOrderBook as subscribeBinanceOrderBook,
   subscribeTradeStream as subscribeBinanceTradeStream,
 } from './connections/binance';
 import {
-  logState,
   getBinanceOrderbookChangeHandler,
   getBitkubOrderbookChangeHandler,
   getOrderMatchListener,
   cancelCurrentAskOrder,
-  initState,
 } from './trade';
+import {
+  dispatch,
+  logState,
+} from './store';
 import trackedCoin from './constant';
 import startAuditor from './auditor';
+import { ActionFactory, ActionType } from './tests/action';
 
 require('dotenv').config();
 
 console.log('crypto-bot running:');
 (async function main() {
   try {
+    const actionFactory = new ActionFactory();
     startAuditor();
     const bkWallet = await getBitkubWallet();
     const bkSymbols = await getBitkubSymbols();
@@ -45,7 +43,14 @@ console.log('crypto-bot running:');
       const binanceWalletItem = binanceWallet.find((item) => item.coin === coinName);
       const binanceBalance = Number(binanceWalletItem ? binanceWalletItem.free : 0);
       const coinInfo = binanceExchangeInfo.symbols.find((item) => item.symbol === binanceSymbol);
-      initState(coinName, coinInfo, bkBalance, binanceBalance);
+      dispatch(coinName, actionFactory.create4mPayload(
+        ActionType.INITSTATE,
+        {
+          coinInfo : coinInfo,
+          bitkubBalance : bkBalance,
+          binanceBlanace : binanceBalance,
+        }
+      ));
       if (process.env.TRADE === 'true' && trade) {
         console.log(`start trade: ${coinName}`);
         subscribeBitkubOrderBook(bkSymbolId, getBitkubOrderbookChangeHandler(coinName));

@@ -1,5 +1,3 @@
-
-
 /* 
  * Either add `default` or specific syntax for importaing
  * - export default class

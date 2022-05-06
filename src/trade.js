@@ -10,9 +10,8 @@ import {
 } from './connections/bitkub';
 import trackedCoin from './constant';
 
-import {ActionFactory} from './tests/action';
-import {State} from './state';
-import {dispatchAction} from './tests/store';
+import {ActionFactory, ActionType} from './tests/action';
+import {dispatch, getState} from './store';
 
 const console = require('./console')('TRADE');
 
@@ -21,26 +20,13 @@ const RATE_DECIMAL = 2;
 const USDTHB = Number(process.env.USDTHB);
 const profitMargin = Number(process.env.PROFIT_MARGIN);
 const maxTradingAmount = Number(process.env.MAX_TRADE_AMOUNT);
-
-const bkActionFactory = new ActionFactory('bitkub');
-const binanceActionFactory = new ActionFactory('binance');
+const actionFactory = new ActionFactory();
 
 // per-coin or global?
 // let currentTradingAmount = 0;
 
-const allStates = {};
-
-export function initState(coinName, coinInfo, bkBalance, binanceBalance){
-  let curCoinState = new State(coinInfo, bkBalance, binanceBalance);
-  allStates[coinName] = curCoinState;
-}
-
-export function logState(){
-  console.log(allStates);
-}
-
 export function roundLotSize(coinName, amt) {
-  const { coinInfo } = allStates[coinName].orderInfo;
+  const { coinInfo } = getState(coinName).orderInfo;
   const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
   const decimal = Math.log10(1 / Number(lotSize.stepSize));
   let amount = amt < lotSize.minQty ? 0 : amt;
@@ -91,30 +77,20 @@ function calculateTradeAmount(coinName, targetRate, askOrders) {
   return accumAmount;
 }
 
-function formatBinanceOrder({ price, quantity }) {
-  const thbprice = Number(price) * USDTHB;
-  const nquantity = Number(quantity);
-  return {
-    vol: thbprice * nquantity, // vol
-    rate: thbprice, // rate
-    amount: nquantity, // amount
-  };
-}
-
 function getBookOrders(coinName) {
   if (isBitkubPremium) {
     return {
-      highExchangeBidOrders: allStates[coinName].orderInfo.bkBidOrders,
-      highExchangeAskOrders: allStates[coinName].orderInfo.bkAskOrders,
-      lowExchangeBidOrders: allStates[coinName].orderInfo.binanceBidOrders,
-      lowExchangeAskOrders: allStates[coinName].orderInfo.binanceAskOrders,
+      highExchangeBidOrders: getState(coinName).orderInfo.bkBidOrders,
+      highExchangeAskOrders: getState(coinName).orderInfo.bkAskOrders,
+      lowExchangeBidOrders: getState(coinName).orderInfo.binanceBidOrders,
+      lowExchangeAskOrders: getState(coinName).orderInfo.binanceAskOrders,
     };
   }
   return {
-    highExchangeBidOrders: allStates[coinName].orderInfo.binanceBidOrders,
-    highExchangeAskOrders: allStates[coinName].orderInfo.binanceAskOrders,
-    lowExchangeBidOrders:  allStates[coinName].orderInfo.bkBidOrders,
-    lowExchangeAskOrders:  allStates[coinName].orderInfo.bkAskOrders,
+    highExchangeBidOrders: getState(coinName).orderInfo.binanceBidOrders,
+    highExchangeAskOrders: getState(coinName).orderInfo.binanceAskOrders,
+    lowExchangeBidOrders: getState(coinName).orderInfo.bkBidOrders,
+    lowExchangeAskOrders: getState(coinName).orderInfo.bkAskOrders,
   };
 }
 
@@ -181,15 +157,18 @@ export function calculateCoinAmount(coinName, fiatAmount) {
 export async function placeBidOrder(coinName, amt, rat, type = 'market') {
   const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
   let result;
-  allStates[coinName].isPlacingBidOrder = true;
 
   try {
+    dispatch(coinName, actionFactory.create4mPayload(
+      ActionType.PLACEBID_START, {}
+    ));
+
     if (isBitkubPremium) {
       const price = Number(rat) / USDTHB;
       const amount = roundLotSize(coinName, amt);
       console.log(`Place binance bid order : ${binanceSymbol} ${amount}@${price}`);
       result = await placeBinanceBid(binanceSymbol, amount, price, type);
-    } else {
+    } else {PLACEPLACEBID_F
       const price = Number(rat);
       const amount = roundLotSize(coinName, amt);
       const fiatAmount = calculateFiatAmount(coinName, amount);
@@ -201,39 +180,43 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
     console.log(result);
   } catch (error) {
     console.log(`Bid order faile with error : ${error}`);
+    dispatch(coinName, actionFactory.create4mPayload(
+      ActionType.PLACEBID_FAILED, {}
+    ));
   } finally {
-    allStates[coinName].isPlacingBidOrder = false;
+    dispatch(coinName, actionFactory.create4mPayload(
+      ActionType.PLACEBID_SETTLED, {}
+    ));
   }
 }
 
-function formatBitkubOrder([vol, rate, amount]) {
-  return {
-    vol, // vol
-    rate, // rate
-    amount, // amount
-  };
-}
-
 function getMinNotional(coinName) {
-  const { coinInfo } = allStates[coinName].orderInfo;
+  const { coinInfo } = getState(coinName).orderInfo;
   const minNotional = coinInfo.filters.find((filter) => filter.filterType === 'MIN_NOTIONAL');
   return minNotional.minNotional;
 }
 
 async function checkOrderMatchQueue(coinName) {
-  while (allStates[coinName].orderMatchQueue.length > 0) {
-    const { sid, amt, rat } = allStates[coinName].orderMatchQueue.shift();
-    if (allStates[coinName].orderInfo.order) {
-      const { id } = allStates[coinName].orderInfo.order;
+  while (getState(coinName).orderMatchQueue.length > 0) {
+    const { sid, amt, rat } = getState(coinName).orderMatchQueue[0];
+    dispatch(coinName, actionFactory.create4mPayload(
+      ActionType.ORDERMATCHED_REMOVEQ, {}
+    ));
+
+    if (getState(coinName).orderInfo.order) {
+      const { id } = getState(coinName).orderInfo.order;
       console.log(`Order ID: ${id} Matched Order ID: ${sid}`);
       if (id === sid) {
         // Place match amount bid at market price on cheaper side
-        const { coinInfo, order } = allStates[coinName].orderInfo;
+        const { coinInfo, order } = getState(coinName).orderInfo;
         const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
         order.amt -= amt;
         if (order.amt < lotSize.minQty) {
           console.log(`Order ID: ${id} has been fully matched => Unset order`);
-          allStates[coinName].orderInfo.order = undefined;
+
+          dispatch(coinName, actionFactory.create4mPayload(
+            ActionType.ORDERMATCHED_UNSETORDER, {}
+          ));
         }
         const minNotional = getMinNotional(coinName);
         if (amt * rat < minNotional) {
@@ -253,12 +236,15 @@ async function checkOrderMatchQueue(coinName) {
 
 export async function cancelCurrentAskOrder(coinName) {
   const { binanceSymbol } = trackedCoin[coinName];
-  const { order } = allStates[coinName].orderInfo;
+  const { order } = getState(coinName).orderInfo;
   console.log(`Check current ask order to cancel : ${coinName}`);
   if (order) {
     try {
+      dispatch(coinName, actionFactory.create4mPayload(
+        ActionType.CANCELASK_START, {}
+      ));
+
       const { hash } = order;
-      allStates[coinName].isPlacingAskOrder = true;
       if (isBitkubPremium) {
         console.log(`Cancel bitkub ask order : ${coinName}`);
         await cancelBitkubOrder(hash);
@@ -266,14 +252,20 @@ export async function cancelCurrentAskOrder(coinName) {
         console.log(`Cancel binance ask order : ${coinName}`);
         await cancelBinanceOrder(binanceSymbol);
       }
-      console.log(`Ask order for ${coinName} has been canceled`);
-      allStates[coinName].currentTradingAmount -= order.amt;
     } catch (error) {
       console.log(error);
+      dispatch(coinName, actionFactory.create4mPayload(
+        ActionType.CANCELASK_FAILED, {}
+      ));
     } finally {
-      allStates[coinName].isPlacingAskOrder = false;
+      console.log(`Ask order for ${coinName} has been canceled`);
+      dispatch(coinName, actionFactory.create4mPayload(
+        ActionType.CANCELASK_SETTLED, {order}
+      ));
       checkOrderMatchQueue(coinName);
-      allStates[coinName].orderInfo.order = undefined;
+      dispatch(coinName, actionFactory.create4mPayload(
+        ActionType.CANCELASK_SETTLED0, {}
+      ));
     }
   }
 }
@@ -282,22 +274,22 @@ function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
   let coinBalance;
   let fiatAmount;
   if (isBitkubPremium) {
-    coinBalance = allStates[coinName].orderInfo.bkBalance;
-    fiatAmount = allStates["USDT"].orderInfo.binanceBalance / USDTHB;
+    coinBalance = getState(coinName).orderInfo.bkBalance;
+    fiatAmount = getState("USDT").orderInfo.binanceBalance / USDTHB;
                  // orderInfo.USDT.binanceBalance / USDTHB;
   } else {
-    coinBalance = allStates[coinName].orderInfo.binanceBalance;
-    fiatAmount = allStates["THB"].orderInfo.bkBalance;
+    coinBalance = getState(coinName).orderInfo.binanceBalance;
+    fiatAmount = getState("THB").orderInfo.bkBalance;
                  // orderInfo.THB.bkBalance;
   }
   const recoverableAmount = calculateCoinAmount(coinName, fiatAmount);
   console.log(
     `Calculate adjusted amount for ${coinName}, Amount : ${amt}, Balance : ${coinBalance}, Recoverable Amount : ${recoverableAmount}, Trade limit remaining : ${
-      maxTradingAmount - allStates[coinName].currentTradingAmount + currentOrderAmount
+      maxTradingAmount - getState(coinName).currentTradingAmount + currentOrderAmount
     }`,
   );
   const adjustedAmount = Math.min(
-    maxTradingAmount - allStates[coinName].currentTradingAmount + currentOrderAmount,
+    maxTradingAmount - getState(coinName).currentTradingAmount + currentOrderAmount,
     amt,
     coinBalance,
     recoverableAmount,
@@ -307,7 +299,7 @@ function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
 
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   console.log(`Attempt to place ask order : ${coinName} for ${amt}@${rat}`);
-  const { order } = allStates[coinName].orderInfo;
+  const { order } = getState(coinName).orderInfo;
   const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
   let adjustedAmount;
   if (order) {
@@ -318,30 +310,32 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       await cancelCurrentAskOrder(coinName);
     }
   }
+
+  if (getState(coinName).orderInfo.order) {
+    console.log(`Ask order for ${coinName} has already been placed. Skip placing new order`);
+    return;
+  }
+  adjustedAmount = calculateAdjustedAmount(coinName, amt, 0);
+  const minNotional = getMinNotional(coinName);
+  if (
+    Number.isNaN(adjustedAmount) ||
+    adjustedAmount === 0 ||
+    adjustedAmount * rat < minNotional
+  ) {
+    console.log(
+      `Invalid adjusted amount : ${adjustedAmount}, Notional : ${
+        adjustedAmount * rat
+      }, Min notional : ${minNotional}`,
+    );
+    return;
+  }
+
+  let result;
   try {
-    if (allStates[coinName].orderInfo.order) {
-      console.log(`Ask order for ${coinName} has already been placed. Skip placing new order`);
-      return;
-    }
-    adjustedAmount = calculateAdjustedAmount(coinName, amt, 0);
-    const minNotional = getMinNotional(coinName);
-    if (
-      Number.isNaN(adjustedAmount) ||
-      adjustedAmount === 0 ||
-      adjustedAmount * rat < minNotional
-    ) {
-      console.log(
-        `Invalid adjusted amount : ${adjustedAmount}, Notional : ${
-          adjustedAmount * rat
-        }, Min notional : ${minNotional}`,
-      );
-      return;
-    }
-    allStates[coinName].currentTradingAmount += Number(adjustedAmount);
-    allStates[coinName].isPlacingAskOrder = true;
-    allStates[coinName].matchCount += 1;
-    console.log(`Match Count (${coinName}): ${allStates[coinName].matchCount}`);
-    let result;
+    dispatch(coinName, actionFactory.create4mPayload(
+      ActionType.PLACEASK_START, {amount: adjustedAmount}
+    ));
+    console.log(`Match Count (${coinName}): ${getState(coinName).matchCount}`);
     if (isBitkubPremium) {
       console.log(`Place bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
       result = await placeBitkubAsk(bkSymbol, adjustedAmount, rat, type);
@@ -349,20 +343,24 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
       console.log(`Place binance ask order : ${coinName} for ${adjustedAmount}@${rat}`);
       result = await placeBinanceAsk(binanceSymbol, adjustedAmount, rat, type);
     }
-    console.log(`Ask order for ${coinName} has been placed`);
-    console.log(result);
-    allStates[coinName].isPlacingAskOrder = false;
-    allStates[coinName].orderInfo.order = result;
-    checkOrderMatchQueue(coinName);
   } catch (error) {
     console.log(error);
-    allStates[coinName].isPlacingAskOrder = false;
+    dispatch(coinName, actionFactory.create4mPayload(
+      ActionType.PLACEASK_FAILED, {amount: adjustedAmount}
+    ));
+    checkOrderMatchQueue(coinName);
+  } finally{
+    console.log(`Ask order for ${coinName} has been placed`);
+    console.log(result);
+    dispatch(coinName, actionFactory.create4mPayload(
+      ActionType.PLACEASK_SETTLED, {order: result}
+    ));
     checkOrderMatchQueue(coinName);
   }
 }
 
 async function onOrderBookChangeHandler(coinName) {
-  if (allStates[coinName].isPlacingAskOrder || allStates[coinName].isPlacingBidOrder) return;
+  if (getState(coinName).isPlacingAskOrder || getState(coinName).isPlacingBidOrder) return;
 
   let tradedAtHighestBid = false;
   const {
@@ -372,7 +370,7 @@ async function onOrderBookChangeHandler(coinName) {
     lowExchangeBidOrders,
   } = getBookOrders(coinName);
 
-  const { order } = allStates[coinName].orderInfo;
+  const { order } = getState(coinName).orderInfo;
 
   const filteredLowExchangeAskOrders =
     lowExchangeBidOrders.length > 0
@@ -429,19 +427,7 @@ export function getBitkubOrderbookChangeHandler(coinName) {
   return async (change) => {
     console.log(`On Bitkub order changed : ${coinName}`);
     const changeObj = JSON.parse(change);
-    const { event, data } = changeObj;
-    if (event === 'bidschanged') {
-      allStates[coinName].orderInfo.bkBidOrders = data.map((order) => formatBitkubOrder(order));
-    } else if (event === 'askschanged') {
-      allStates[coinName].orderInfo.bkAskOrders = data.map((order) => formatBitkubOrder(order));
-    } else {
-      const [, bidOrders, askOrders] = data;
-      allStates[coinName].orderInfo.bkBidOrders = bidOrders.map((order) => formatBitkubOrder(order));
-      allStates[coinName].orderInfo.bkAskOrders = askOrders.map((order) => formatBitkubOrder(order));
-    }
-
-    let curState = allStates[coinName]; // need deep copy!
-    dispatchAction(curState, bkActionFactory.create4mReq(changeObj));
+    dispatch(coinName, actionFactory.create4mPayload(ActionType.BKBOOKCHANGE, changeObj));
     onOrderBookChangeHandler(coinName);
   };
 }
@@ -450,12 +436,7 @@ export function getBinanceOrderbookChangeHandler(coinName) {
   return async (change) => {
     console.log(`On Binance order changed : ${coinName}`);
     console.log(`Format Binance order at USDTHB rate: ${USDTHB}`);
-    const { bids, asks } = change;
-    allStates[coinName].orderInfo.binanceBidOrders = bids.map((bid) => formatBinanceOrder(bid));
-    allStates[coinName].orderInfo.binanceAskOrders = asks.map((ask) => formatBinanceOrder(ask));
-
-    let curState = allStates[coinName]; // need deep copy!
-    dispatchAction(curState, binanceActionFactory.create4mReq(change));
+    dispatch(coinName, actionFactory.create4mPayload(ActionType.BIBOOKCHANGE, change));
     onOrderBookChangeHandler(coinName);
   };
 }
@@ -476,12 +457,17 @@ export function getOrderMatchListener(coinName) {
       rat = Number(data.price) * USDTHB;
     }
     console.log(`On order matched : ${coinName}, sid ${sid}, amt ${amt}, rat ${rat}`);
-    allStates[coinName].orderMatchQueue.push({ sid, amt, rat });
-    if (!allStates[coinName].isPlacingAskOrder) {
+
+    dispatch(coinName, actionFactory.create4mPayload(
+      ActionType.ORDERMATCHED_ADDQ,
+      {sid: sid, amt: amt, rat: rat}
+    ));
+
+    if (!getState(coinName).isPlacingAskOrder) {
       checkOrderMatchQueue(coinName);
     }
   };
 }
 
-export const tradeIsPlacingAskOrder = (coinName) => allStates[coinName].isPlacingAskOrder;
-export const tradeIsPlacingBidOrder = (coinName) => allStates[coinName].isPlacingBidOrder;
+export const tradeIsPlacingAskOrder = (coinName) => getState(coinName).isPlacingAskOrder;
+export const tradeIsPlacingBidOrder = (coinName) => getState(coinName).isPlacingBidOrder;
