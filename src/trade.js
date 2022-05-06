@@ -11,7 +11,11 @@ import {
 import trackedCoin from './constant';
 
 import {ActionFactory, ActionType} from './tests/action';
-import {dispatch, getState} from './store';
+import {
+  dispatch,
+  getState,
+  getAllCurrentTradingAmount,
+} from './store';
 
 const console = require('./console')('TRADE');
 
@@ -21,9 +25,6 @@ const USDTHB = Number(process.env.USDTHB);
 const profitMargin = Number(process.env.PROFIT_MARGIN);
 const maxTradingAmount = Number(process.env.MAX_TRADE_AMOUNT);
 const actionFactory = new ActionFactory();
-
-// per-coin or global?
-// let currentTradingAmount = 0;
 
 export function roundLotSize(coinName, amt) {
   const { coinInfo } = getState(coinName).orderInfo;
@@ -285,11 +286,11 @@ function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
   const recoverableAmount = calculateCoinAmount(coinName, fiatAmount);
   console.log(
     `Calculate adjusted amount for ${coinName}, Amount : ${amt}, Balance : ${coinBalance}, Recoverable Amount : ${recoverableAmount}, Trade limit remaining : ${
-      maxTradingAmount - getState(coinName).currentTradingAmount + currentOrderAmount
+      maxTradingAmount - getAllCurrentTradingAmount() + currentOrderAmount
     }`,
   );
   const adjustedAmount = Math.min(
-    maxTradingAmount - getState(coinName).currentTradingAmount + currentOrderAmount,
+    maxTradingAmount - getAllCurrentTradingAmount() + currentOrderAmount,
     amt,
     coinBalance,
     recoverableAmount,

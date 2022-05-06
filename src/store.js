@@ -9,6 +9,17 @@ export function getState(coinName){
   return allStates[coinName];
 }
 
+export function getAllCurrentTradingAmount(){
+
+  let allCurrentTradingAmount = 0;
+
+  Object.keys(allStates).forEach((coinName) => {
+    allCurrentTradingAmount += allStates[coinName].currentTradingAmount;
+  });
+
+  return allCurrentTradingAmount;
+}
+
 export function logState(){
   console.log(allStates);
 }
