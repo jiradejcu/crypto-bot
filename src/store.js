@@ -45,7 +45,7 @@ function formatBinanceOrder({ price, quantity }) {
 export function dispatch(coinName, action){
 
   if (action.type === ActionType.INITSTATE){
-    let curCoinState = new State(action.coinInfo, action.bkBalance, action.binanceBalance);
+    let curCoinState = new State(action.coinInfo, action.bitkubBalance, action.binanceBalance);
     allStates[coinName] = curCoinState;
   } else if (action.type === ActionType.BKBOOKCHANGE){
     if (action.event === 'bidschanged') {

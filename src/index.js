@@ -48,7 +48,7 @@ console.log('crypto-bot running:');
         {
           coinInfo : coinInfo,
           bitkubBalance : bkBalance,
-          binanceBlanace : binanceBalance,
+          binanceBalance : binanceBalance,
         }
       ));
       if (process.env.TRADE === 'true' && trade) {
