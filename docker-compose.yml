@@ -9,6 +9,6 @@ services:
    network_mode: host
    # command: ./start.sh
    # command: /app/start.sh
-   command: /bin/bash
+   command: /usr/bin/fish
    volumes:
      - ./:/app/
