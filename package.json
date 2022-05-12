@@ -41,6 +41,8 @@
     "crypto-js": "^4.0.0",
     "dotenv": "^10.0.0",
     "isomorphic-unfetch": "^3.1.0",
+    "pino": "^7.11.0",
+    "pino-pretty": "^7.6.1",
     "ws": "^7.5.3"
   }
 }

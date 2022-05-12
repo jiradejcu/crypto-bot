@@ -1,5 +1,7 @@
 import {State} from './state';
-import { ActionType } from './action';
+import {ActionType} from './action';
+
+import {plogger} from './logger';
 
 const USDTHB = Number(process.env.USDTHB);
 
@@ -43,6 +45,13 @@ function formatBinanceOrder({ price, quantity }) {
 }
 
 export function dispatch(coinName, action){
+  // log before changing state
+  const coinLogger = plogger.child({coin: coinName});
+  coinLogger.info({
+    action: action,
+    state: allStates[coinName],
+    cur_trade_amount: getAllCurrentTradingAmount(),
+  });
 
   if (action.type === ActionType.INITSTATE){
     let curCoinState = new State(action.coinInfo, action.bitkubBalance, action.binanceBalance);
