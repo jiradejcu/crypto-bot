@@ -10,7 +10,7 @@ import {
 } from './connections/bitkub';
 import trackedCoin from './constant';
 
-import {ActionFactory, ActionType} from './tests/action';
+import {ActionFactory, ActionType} from './action';
 import {
   dispatch,
   getState,

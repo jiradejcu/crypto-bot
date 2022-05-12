@@ -11,11 +11,11 @@ import {
   getSymbols as getBitkubSymbols,
   getWallet as getBitkubWallet,
   subscribeOrderBook as subscribeBitkubOrderBook,
-} from '../connections/bitkub';
+} from './connections/bitkub';
 
 import {
   subscribeOrderBook as subscribeBinanceOrderBook,
-} from '../connections/binance';
+} from './connections/binance';
 
 import {ActionFactory, ActionType} from './action';
 

@@ -22,7 +22,7 @@ import {
 } from './store';
 import trackedCoin from './constant';
 import startAuditor from './auditor';
-import { ActionFactory, ActionType } from './tests/action';
+import { ActionFactory, ActionType } from './action';
 
 require('dotenv').config();
 

@@ -1,5 +1,5 @@
 import {State} from './state';
-import { ActionType } from './tests/action';
+import { ActionType } from './action';
 
 const USDTHB = Number(process.env.USDTHB);
 
