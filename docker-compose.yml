@@ -6,9 +6,7 @@ services:
    image: crypto-bot:latest
    container_name: crypto_robot
    user: root
+   tty: true
    network_mode: host
-   # command: ./start.sh
-   # command: /app/start.sh
-   command: /usr/bin/fish
    volumes:
      - ./:/app/
