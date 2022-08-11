@@ -9,6 +9,7 @@
     "semi": ["error", "always"],
     "import/order": "off"
   },
+  "parser": "babel-eslint",
   "parserOptions": {
     "ecmaFeatures": {
       "legacyDecorators": true

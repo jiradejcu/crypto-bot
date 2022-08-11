@@ -1,18 +1,17 @@
-import {State} from './state';
-import {ActionType} from './action';
+import { State } from './state';
+import { ActionType } from './action';
 
-import {plogger} from './logger';
+import { plogger } from './logger';
 
 const USDTHB = Number(process.env.USDTHB);
 
 const allStates = {};
 
-export function getState(coinName){
+export function getState(coinName) {
   return allStates[coinName];
 }
 
-export function getAllCurrentTradingAmount(){
-
+export function getAllCurrentTradingAmount() {
   let allCurrentTradingAmount = 0;
 
   Object.keys(allStates).forEach((coinName) => {
@@ -22,7 +21,7 @@ export function getAllCurrentTradingAmount(){
   return allCurrentTradingAmount;
 }
 
-export function logState(){
+export function logState() {
   console.log(allStates);
 }
 
@@ -44,64 +43,74 @@ function formatBinanceOrder({ price, quantity }) {
   };
 }
 
-export function dispatch(coinName, action){
+export function dispatch(coinName, action) {
   // log before changing state
-  const coinLogger = plogger.child({coin: coinName});
+  const coinLogger = plogger.child({ coin: coinName });
   coinLogger.info({
-    action: action,
+    action,
     state: allStates[coinName],
     cur_trade_amount: getAllCurrentTradingAmount(),
   });
 
-  if (action.type === ActionType.INITSTATE){
-    let curCoinState = new State(action.coinInfo, action.bitkubBalance, action.binanceBalance);
+  if (action.type === ActionType.INITSTATE) {
+    const curCoinState = new State(action.coinInfo, action.bitkubBalance, action.binanceBalance);
     allStates[coinName] = curCoinState;
-  } else if (action.type === ActionType.BKBOOKCHANGE){
+  } else if (action.type === ActionType.BKBOOKCHANGE) {
     if (action.event === 'bidschanged') {
-      allStates[coinName].orderInfo.bkBidOrders = action.data.map((order) => formatBitkubOrder(order));
+      allStates[coinName].orderInfo.bkBidOrders = action.data.map((order) =>
+        formatBitkubOrder(order),
+      );
     } else if (action.event === 'askschanged') {
-      allStates[coinName].orderInfo.bkAskOrders = action.data.map((order) => formatBitkubOrder(order));
+      allStates[coinName].orderInfo.bkAskOrders = action.data.map((order) =>
+        formatBitkubOrder(order),
+      );
     } else {
       const [, bidOrders, askOrders] = action.data;
-      allStates[coinName].orderInfo.bkBidOrders = bidOrders.map((order) => formatBitkubOrder(order));
-      allStates[coinName].orderInfo.bkAskOrders = askOrders.map((order) => formatBitkubOrder(order));
+      allStates[coinName].orderInfo.bkBidOrders = bidOrders.map((order) =>
+        formatBitkubOrder(order),
+      );
+      allStates[coinName].orderInfo.bkAskOrders = askOrders.map((order) =>
+        formatBitkubOrder(order),
+      );
     }
-  } else if (action.type === ActionType.BIBOOKCHANGE){
-    allStates[coinName].orderInfo.binanceBidOrders = action.bids.map((bid) => formatBinanceOrder(bid));
-    allStates[coinName].orderInfo.binanceAskOrders = action.asks.map((ask) => formatBinanceOrder(ask));
-  } else if (action.type === ActionType.PLACEASK_START){
+  } else if (action.type === ActionType.BIBOOKCHANGE) {
+    allStates[coinName].orderInfo.binanceBidOrders = action.bids.map((bid) =>
+      formatBinanceOrder(bid),
+    );
+    allStates[coinName].orderInfo.binanceAskOrders = action.asks.map((ask) =>
+      formatBinanceOrder(ask),
+    );
+  } else if (action.type === ActionType.PLACEASK_START) {
     allStates[coinName].isPlacingAskOrder = true;
     allStates[coinName].currentTradingAmount += action.amount;
     allStates[coinName].matchCount += 1;
-  } else if (action.type === ActionType.PLACEASK_FAILED){
+  } else if (action.type === ActionType.PLACEASK_FAILED) {
     allStates[coinName].isPlacingAskOrder = false;
     allStates[coinName].currentTradingAmount -= action.amount;
-  } else if (action.type === ActionType.PLACEASK_SETTLED){
+  } else if (action.type === ActionType.PLACEASK_SETTLED) {
     allStates[coinName].isPlacingAskOrder = false;
     allStates[coinName].orderInfo.order = action.order;
-  } else if (action.type === ActionType.PLACEBID_START){
+  } else if (action.type === ActionType.PLACEBID_START) {
     allStates[coinName].isPlacingBidOrder = true;
-  } else if (action.type === ActionType.PLACEBID_FAILED){
+  } else if (action.type === ActionType.PLACEBID_FAILED) {
     allStates[coinName].isPlacingBidOrder = false;
-  } else if (action.type === ActionType.PLACEBID_SETTLED){
+  } else if (action.type === ActionType.PLACEBID_SETTLED) {
     allStates[coinName].isPlacingBidOrder = false;
-  } else if (action.type === ActionType.CANCELASK_START){
+  } else if (action.type === ActionType.CANCELASK_START) {
     allStates[coinName].isPlacingAskOrder = true;
-  } else if (action.type === ActionType.CANCELASK_FAILED){
+  } else if (action.type === ActionType.CANCELASK_FAILED) {
     allStates[coinName].isPlacingAskOrder = false;
-  } else if (action.type === ActionType.CANCELASK_SETTLED){
+  } else if (action.type === ActionType.CANCELASK_SETTLED) {
     allStates[coinName].isPlacingAskOrder = false;
     allStates[coinName].currentTradingAmount -= action.order.amt;
-  } else if (action.type === ActionType.CANCELASK_SETTLED0){
+  } else if (action.type === ActionType.CANCELASK_SETTLED0) {
     allStates[coinName].orderInfo.order = undefined;
-  } else if (action.type === ActionType.ORDERMATCHED_ADDQ){
-    allStates[coinName].orderMatchQueue.push(
-      { sid: action.sid, amt : action.amt, rat: action.rat}
-    );
-  } else if (action.type === ActionType.ORDERMATCHED_REMOVEQ){
+  } else if (action.type === ActionType.ORDERMATCHED_ADDQ) {
+    allStates[coinName].orderMatchQueue.push({ sid: action.sid, amt: action.amt, rat: action.rat });
+  } else if (action.type === ActionType.ORDERMATCHED_REMOVEQ) {
     // ignore return value as we should have referred ot it.
     allStates[coinName].orderMatchQueue.shift();
-  } else if (action.type === ActionType.ORDERMATCHED_UNSETORDER){
+  } else if (action.type === ActionType.ORDERMATCHED_UNSETORDER) {
     allStates[coinName].orderInfo.order = undefined;
   }
 }

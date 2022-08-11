@@ -16,20 +16,16 @@ import {
   getOrderMatchListener,
   cancelCurrentAskOrder,
 } from './trade';
-import {
-  dispatch,
-  logState,
-} from './store';
+import { dispatch, logState } from './store';
 import trackedCoin from './constant';
 import startAuditor from './auditor';
-import { ActionFactory, ActionType } from './action';
+import { create4mPayload, ActionType } from './action';
 
 require('dotenv').config();
 
 console.log('crypto-bot running:');
 (async function main() {
   try {
-    const actionFactory = new ActionFactory();
     startAuditor();
     const bkWallet = await getBitkubWallet();
     const bkSymbols = await getBitkubSymbols();
@@ -38,19 +34,19 @@ console.log('crypto-bot running:');
 
     Object.keys(trackedCoin).forEach((coinName) => {
       const { trade, bkSymbol, binanceSymbol } = trackedCoin[coinName];
-      const { id: bkSymbolId } = {...bkSymbols.result.find((item) => item.symbol === bkSymbol)};
+      const { id: bkSymbolId } = { ...bkSymbols.result.find((item) => item.symbol === bkSymbol) };
       const bkBalance = Number(bkWallet[coinName]);
       const binanceWalletItem = binanceWallet.find((item) => item.coin === coinName);
       const binanceBalance = Number(binanceWalletItem ? binanceWalletItem.free : 0);
       const coinInfo = binanceExchangeInfo.symbols.find((item) => item.symbol === binanceSymbol);
-      dispatch(coinName, actionFactory.create4mPayload(
-        ActionType.INITSTATE,
-        {
-          coinInfo : coinInfo,
-          bitkubBalance : bkBalance,
-          binanceBalance : binanceBalance,
-        }
-      ));
+      dispatch(
+        coinName,
+        create4mPayload(ActionType.INITSTATE, {
+          coinInfo,
+          bitkubBalance: bkBalance,
+          binanceBalance,
+        }),
+      );
       if (process.env.TRADE === 'true' && trade) {
         console.log(`start trade: ${coinName}`);
         subscribeBitkubOrderBook(bkSymbolId, getBitkubOrderbookChangeHandler(coinName));
