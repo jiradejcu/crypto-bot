@@ -16,6 +16,7 @@ import { dispatch, getState, getAllCurrentTradingAmount } from './store';
 const console = require('./console')('TRADE');
 
 const isBitkubPremium = process.env.IS_BITKUB_PREMIUM === 'true';
+// TODO change to rate decimal for each individual coin
 const RATE_DECIMAL = 2;
 const USDTHB = Number(process.env.USDTHB);
 const profitMargin = Number(process.env.PROFIT_MARGIN);
@@ -381,6 +382,7 @@ async function onOrderBookChangeHandler(coinName) {
     let discountedAskRate;
     if (order && askRate.toFixed(RATE_DECIMAL) === order.rat.toFixed(RATE_DECIMAL))
       discountedAskRate = askRate;
+    // TODO change to single step for each individual coin
     else discountedAskRate = askRate - 0.01;
     const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
