@@ -31,7 +31,7 @@ async function priceDiff(trackedCoin) {
     const isBitkubPremium = bitkubLowestAsk - binanceLowestAskThb > 0;
     const pdiff = (diff / Math.min(bitkubLowestAsk, binanceLowestAskThb)) * 100;
     const usdPrecision = binancePrecisions[binanceSymbol];
-    const thbPrecision = usdPrecision > 3 ? usdPrecision - 3 : 0;
+    const thbPrecision = usdPrecision > 2 ? usdPrecision - 2 : 0;
     console.log(`${coinName} bitkub lowest ask price: ${bitkubLowestAsk.toFixed(thbPrecision)}`);
     console.log(
       `${coinName} binance lowest ask price: ${binanceLowestAskThb.toFixed(thbPrecision)} (${Number(binanceLowestAskUsd).toFixed(usdPrecision)} USD)`,
