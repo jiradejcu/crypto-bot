@@ -79,7 +79,7 @@ async function priceDiff(trackedCoin) {
           {
             maximumFractionDigits: 0,
           },
-        )}`,
+        )} THB`,
       });
     }
   });
