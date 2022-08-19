@@ -224,6 +224,13 @@ export async function getAskOrders(symbol, limit) {
   return response.result;
 }
 
+export async function getTickers() {
+  const url = `${REST_ENDPOINT}/api/market/ticker`;
+  const response = await getJson(url);
+
+  return response;
+}
+
 export async function getFundsPage() {
   const url = `https://www.bitkub.com/funds`;
   const response = await get(url);

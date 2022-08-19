@@ -35,7 +35,7 @@ async function getIntersectSymbolNames() {
   const binanceSymbols = binanceExchangeInfo.symbols.map(({ symbol }) => symbol);
   symbolNames.forEach((symbolName) => {
     trackedCoin[symbolName] = {
-      bkSymbol: `THB_${
+      bitkubSymbol: `THB_${
         reverseIrregularSymbol[symbolName] ? reverseIrregularSymbol[symbolName] : symbolName
       }`,
       binanceSymbol: binanceSymbols.includes(`${symbolName}USDT`)

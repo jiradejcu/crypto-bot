@@ -98,3 +98,8 @@ export async function getAskOrders(symbol, limit) {
   const result = await client.book({ symbol, limit: limit || 30 });
   return result.asks;
 }
+
+export async function getTickers() {
+  const result = await client.allBookTickers();
+  return result;
+}

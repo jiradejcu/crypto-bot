@@ -1,4 +1,7 @@
-import { getAskOrders as getBitkubAskOrders } from './connections/bitkub';
+import {
+  getAskOrders as getBitkubAskOrders,
+  getTickers as getBitkubTickers,
+} from './connections/bitkub';
 import {
   getAskOrders as getBinanceAskOrders,
   getExchangeInfo as getBinanceExchangeInfo,
@@ -15,11 +18,25 @@ async function priceDiff(trackedCoin) {
   const priceDiffTimeout = Number(process.env.AUDIT_PRICE_DIFF_TIMEOUT);
   const usdtAskOrders = await getBitkubAskOrders('THB_USDT', 1);
   const USDTTHB = usdtAskOrders[0][3];
+
+  const bitkubTicket = await getBitkubTickers();
+  const topVolumeBitkubSymbol = Object.entries(bitkubTicket)
+    .map((entry) => {
+      const [symbol, item] = entry;
+      item.symbol = symbol;
+      return item;
+    })
+    .sort((a, b) => b.quoteVolume - a.quoteVolume)
+    .slice(0, 20)
+    .map((item) => item.symbol);
+  console.log('Top 20 Bitkub Symbol by Volume', topVolumeBitkubSymbol);
+
   Object.keys(trackedCoin).forEach(async (coinName) => {
     const coin = trackedCoin[coinName];
-    const { bkSymbol, binanceSymbol } = coin;
-    if (!bkSymbol || !binanceSymbol) return;
-    const bitkubAskOrders = await getBitkubAskOrders(bkSymbol, 1);
+    const { bitkubSymbol, binanceSymbol } = coin;
+    if (!bitkubSymbol || !binanceSymbol) return;
+    if (!topVolumeBitkubSymbol.includes(bitkubSymbol)) return;
+    const bitkubAskOrders = await getBitkubAskOrders(bitkubSymbol, 1);
     const binanceAskOrders = await getBinanceAskOrders(binanceSymbol, 1);
     if (!bitkubAskOrders[0] || !binanceAskOrders[0]) {
       return;
@@ -34,7 +51,9 @@ async function priceDiff(trackedCoin) {
     const thbPrecision = usdPrecision > 2 ? usdPrecision - 2 : 0;
     console.log(`${coinName} bitkub lowest ask price: ${bitkubLowestAsk.toFixed(thbPrecision)}`);
     console.log(
-      `${coinName} binance lowest ask price: ${binanceLowestAskThb.toFixed(thbPrecision)} (${Number(binanceLowestAskUsd).toFixed(usdPrecision)} USD)`,
+      `${coinName} binance lowest ask price: ${binanceLowestAskThb.toFixed(thbPrecision)} (${Number(
+        binanceLowestAskUsd,
+      ).toFixed(usdPrecision)} USD)`,
     );
     console.log(`${coinName} Price diff: ${pdiff.toFixed(2)}%`);
     if (coin.priceDiff) {
@@ -53,7 +72,14 @@ async function priceDiff(trackedCoin) {
       notify({
         message: `[${prefix}] ${coinName}\nbitkub: ${bitkubLowestAsk.toFixed(thbPrecision)} ${
           isBitkubPremium ? '>' : '<'
-        } binance: ${binanceLowestAskThb.toFixed(thbPrecision)}\ndiff: ${pdiff.toFixed(2)}%, USDT rate: ${USDTTHB}`,
+        } binance: ${binanceLowestAskThb.toFixed(thbPrecision)}\ndiff: ${pdiff.toFixed(
+          2,
+        )}%, USDT rate: ${USDTTHB}\nvolume: ${bitkubTicket[bitkubSymbol].quoteVolume.toLocaleString(
+          undefined,
+          {
+            maximumFractionDigits: 0,
+          },
+        )}`,
       });
     }
   });
@@ -73,9 +99,9 @@ export default async function startPriceDiff(trackedCoin) {
       const priceFilter = symbol.filters.filter(({ filterType }) => filterType === 'PRICE_FILTER');
       let decimal = -Math.log10(priceFilter[0].tickSize);
       decimal = decimal < 0 ? 0 : decimal;
-      return { 
-        symbol : symbol.symbol,
-        decimal 
+      return {
+        symbol: symbol.symbol,
+        decimal,
       };
     })
     .reduce((result, symbol) => {
@@ -84,6 +110,7 @@ export default async function startPriceDiff(trackedCoin) {
       return result;
     }, {});
 
+  priceDiff(trackedCoin);
   setInterval(() => {
     priceDiff(trackedCoin);
   }, AUDIT_INTERVAL);
