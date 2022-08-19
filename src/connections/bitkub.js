@@ -230,3 +230,10 @@ export async function getFundsPage() {
   const $ = cheerio.load(response);
   return JSON.parse($('#__NEXT_DATA__').html()).props.pageProps.symbols;
 }
+
+export const irregularSymbol = {
+  LUNA: "LUNC",
+  LUNA2: "LUNA",
+};
+
+export const reverseIrregularSymbol = Object.assign({}, ...Object.entries(irregularSymbol).map(([a,b]) => ({ [b]: a })));

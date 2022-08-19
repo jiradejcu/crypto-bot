@@ -1,10 +1,14 @@
 import { getAskOrders as getBitkubAskOrders } from './connections/bitkub';
-import { getAskOrders as getBinanceAskOrders } from './connections/binance';
+import {
+  getAskOrders as getBinanceAskOrders,
+  getExchangeInfo as getBinanceExchangeInfo,
+} from './connections/binance';
 import { notify } from './connections/lineNotify';
 
 const prefix = 'PRICE DIFF';
 const console = require('./console')(prefix);
 
+let binancePrecisions;
 async function priceDiff(trackedCoin) {
   const threshold = Number(process.env.AUDIT_PRICE_DIFF_THRESHOLD);
   const suppressThreshold = Number(process.env.AUDIT_PRICE_DIFF_SUPPRESS_THRESHOLD);
@@ -17,7 +21,6 @@ async function priceDiff(trackedCoin) {
     if (!bkSymbol || !binanceSymbol) return;
     const bitkubAskOrders = await getBitkubAskOrders(bkSymbol, 1);
     const binanceAskOrders = await getBinanceAskOrders(binanceSymbol, 1);
-    // Dont do anything if there is not ask order either on bk or binance
     if (!bitkubAskOrders[0] || !binanceAskOrders[0]) {
       return;
     }
@@ -27,11 +30,11 @@ async function priceDiff(trackedCoin) {
     const diff = Math.abs(bitkubLowestAsk - binanceLowestAskThb);
     const isBitkubPremium = bitkubLowestAsk - binanceLowestAskThb > 0;
     const pdiff = (diff / Math.min(bitkubLowestAsk, binanceLowestAskThb)) * 100;
-    console.log(`${coinName} bitkub lowest ask price: ${bitkubLowestAsk}`);
+    const usdPrecision = binancePrecisions[binanceSymbol];
+    const thbPrecision = usdPrecision > 3 ? usdPrecision - 3 : 0;
+    console.log(`${coinName} bitkub lowest ask price: ${bitkubLowestAsk.toFixed(thbPrecision)}`);
     console.log(
-      `${coinName} binance lowest ask price: ${binanceLowestAskThb.toFixed(2)} (${Number(
-        binanceLowestAskUsd,
-      ).toFixed(2)} USD)`,
+      `${coinName} binance lowest ask price: ${binanceLowestAskThb.toFixed(thbPrecision)} (${Number(binanceLowestAskUsd).toFixed(usdPrecision)} USD)`,
     );
     console.log(`${coinName} Price diff: ${pdiff.toFixed(2)}%`);
     if (coin.priceDiff) {
@@ -48,11 +51,9 @@ async function priceDiff(trackedCoin) {
         delete coin.priceDiffTimeout;
       }, priceDiffTimeout);
       notify({
-        message: `[${prefix}] ${coinName}\nbitkub: ${bitkubLowestAsk} ${
+        message: `[${prefix}] ${coinName}\nbitkub: ${bitkubLowestAsk.toFixed(thbPrecision)} ${
           isBitkubPremium ? '>' : '<'
-        } binance: ${binanceLowestAskThb.toFixed(2)}\ndiff: ${pdiff.toFixed(
-          2,
-        )}%, USDT rate: ${USDTTHB}`,
+        } binance: ${binanceLowestAskThb.toFixed(thbPrecision)}\ndiff: ${pdiff.toFixed(2)}%, USDT rate: ${USDTTHB}`,
       });
     }
   });
@@ -60,6 +61,28 @@ async function priceDiff(trackedCoin) {
 
 export default async function startPriceDiff(trackedCoin) {
   const { AUDIT_INTERVAL } = process.env;
+
+  const binanceExchangeInfo = await getBinanceExchangeInfo();
+  binancePrecisions = binanceExchangeInfo.symbols
+    .filter(
+      ({ symbol }) =>
+        Object.values(trackedCoin).filter(({ binanceSymbol }) => binanceSymbol === symbol).length >
+        0,
+    )
+    .map((symbol) => {
+      const priceFilter = symbol.filters.filter(({ filterType }) => filterType === 'PRICE_FILTER');
+      let decimal = -Math.log10(priceFilter[0].tickSize);
+      decimal = decimal < 0 ? 0 : decimal;
+      return { 
+        symbol : symbol.symbol,
+        decimal 
+      };
+    })
+    .reduce((result, symbol) => {
+      // eslint-disable-next-line no-param-reassign
+      result[symbol.symbol] = symbol.decimal;
+      return result;
+    }, {});
 
   setInterval(() => {
     priceDiff(trackedCoin);
