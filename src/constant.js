@@ -10,7 +10,7 @@ export default {
     binanceSymbol: 'ALPHAUSDT',
   },
   ADA: {
-    trade: true,
+    trade: false,
     bkSymbol: 'THB_ADA',
     binanceSymbol: 'ADAUSDT',
   },
