@@ -62,7 +62,11 @@ async function priceDiff(trackedCoin) {
     if (coin.priceDiff && (pdiff - coin.priceDiff) / coin.priceDiff > suppressThreshold) {
       delete coin.priceDiff;
     }
-    if (pdiff > threshold && !coin.priceDiff) {
+    if (
+      ((bitkubLowestAsk >= 1 && pdiff > threshold) ||
+        (bitkubLowestAsk < 1 && pdiff > 2 * threshold)) &&
+      !coin.priceDiff
+    ) {
       coin.priceDiff = pdiff;
       if (coin.priceDiffTimeout) clearTimeout(coin.priceDiffTimeout);
       coin.priceDiffTimeout = setTimeout(() => {
