@@ -24,8 +24,7 @@
   },
   "scripts": {
     "dev": "babel-node ./src/index.js",
-    "dev:debug": "babel-node --inspect --es-module-specifier-resolution=node ./src/index.js",
-    "dev:cli": "babel-node inspect ./src/index.js",
+    "dev:debug": "babel-node --inspect=0.0.0.0:9229 ./src/index.js",
     "dev:watch": "nodemon --exec babel-node ./src/index.js",
     "dev:balanceCheck": "babel-node ./src/balanceCheck.js",
     "dev:notify": "nodemon --exec babel-node ./src/notify.js",

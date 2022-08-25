@@ -4,9 +4,10 @@ services:
  node:
    build: .
    image: crypto-bot:latest
-   container_name: crypto_robot
+   container_name: crypto-bot
    user: root
    tty: true
-   network_mode: host
+   ports:
+    - "9230:9229"
    volumes:
      - ./:/app/
