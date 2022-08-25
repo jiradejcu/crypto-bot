@@ -48,6 +48,11 @@ export default {
     bkSymbol: 'THB_LINK',
     binanceSymbol: 'LINKUSDT',
   },
+  LUNC: {
+    trade: false,
+    bkSymbol: 'THB_LUNA',
+    binanceSymbol: 'LUNCBUSD',
+  },
   UNI: {
     trade: false,
     bkSymbol: 'THB_UNI',

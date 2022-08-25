@@ -52,7 +52,7 @@ export function dispatch(coinName, action) {
     cur_trade_amount: getAllCurrentTradingAmount(),
   });
 
-  if (action.type === ActionType.INITSTATE) {
+  if (action.type === ActionType.INIT_STATE) {
     const curCoinState = new State(action.coinInfo, action.bitkubBalance, action.binanceBalance);
     allStates[coinName] = curCoinState;
   } else if (action.type === ActionType.BKBOOKCHANGE) {
@@ -64,7 +64,7 @@ export function dispatch(coinName, action) {
       allStates[coinName].orderInfo.bkAskOrders = action.data.map((order) =>
         formatBitkubOrder(order),
       );
-    } else {
+    } else if (action.event === 'tradeschanged') {
       const [, bidOrders, askOrders] = action.data;
       allStates[coinName].orderInfo.bkBidOrders = bidOrders.map((order) =>
         formatBitkubOrder(order),

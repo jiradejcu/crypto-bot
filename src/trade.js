@@ -10,7 +10,7 @@ import {
 } from './connections/bitkub';
 import trackedCoin from './constant';
 
-import { create4mPayload, ActionType } from './action';
+import { createActionFromPayload, ActionType } from './action';
 import { dispatch, getState, getAllCurrentTradingAmount } from './store';
 
 const console = require('./console')('TRADE');
@@ -156,7 +156,7 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
   let result;
 
   try {
-    dispatch(coinName, create4mPayload(ActionType.PLACEBID_START, {}));
+    dispatch(coinName, createActionFromPayload(ActionType.PLACEBID_START, {}));
 
     if (isBitkubPremium) {
       const price = Number(rat) / USDTHB;
@@ -175,9 +175,9 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
     console.log(result);
   } catch (error) {
     console.log(`Bid order faile with error : ${error}`);
-    dispatch(coinName, create4mPayload(ActionType.PLACEBID_FAILED, {}));
+    dispatch(coinName, createActionFromPayload(ActionType.PLACEBID_FAILED, {}));
   } finally {
-    dispatch(coinName, create4mPayload(ActionType.PLACEBID_SETTLED, {}));
+    dispatch(coinName, createActionFromPayload(ActionType.PLACEBID_SETTLED, {}));
   }
 }
 
@@ -190,7 +190,7 @@ function getMinNotional(coinName) {
 async function checkOrderMatchQueue(coinName) {
   while (getState(coinName).orderMatchQueue.length > 0) {
     const { sid, amt, rat } = getState(coinName).orderMatchQueue[0];
-    dispatch(coinName, create4mPayload(ActionType.ORDERMATCHED_REMOVEQ, {}));
+    dispatch(coinName, createActionFromPayload(ActionType.ORDERMATCHED_REMOVEQ, {}));
 
     if (getState(coinName).orderInfo.order) {
       const { id } = getState(coinName).orderInfo.order;
@@ -203,7 +203,7 @@ async function checkOrderMatchQueue(coinName) {
         if (order.amt < lotSize.minQty) {
           console.log(`Order ID: ${id} has been fully matched => Unset order`);
 
-          dispatch(coinName, create4mPayload(ActionType.ORDERMATCHED_UNSETORDER, {}));
+          dispatch(coinName, createActionFromPayload(ActionType.ORDERMATCHED_UNSETORDER, {}));
         }
         const minNotional = getMinNotional(coinName);
         if (amt * rat < minNotional) {
@@ -227,7 +227,7 @@ export async function cancelCurrentAskOrder(coinName) {
   console.log(`Check current ask order to cancel : ${coinName}`);
   if (order) {
     try {
-      dispatch(coinName, create4mPayload(ActionType.CANCELASK_START, {}));
+      dispatch(coinName, createActionFromPayload(ActionType.CANCELASK_START, {}));
 
       const { hash } = order;
       if (isBitkubPremium) {
@@ -239,12 +239,12 @@ export async function cancelCurrentAskOrder(coinName) {
       }
     } catch (error) {
       console.log(error);
-      dispatch(coinName, create4mPayload(ActionType.CANCELASK_FAILED, {}));
+      dispatch(coinName, createActionFromPayload(ActionType.CANCELASK_FAILED, {}));
     } finally {
       console.log(`Ask order for ${coinName} has been canceled`);
-      dispatch(coinName, create4mPayload(ActionType.CANCELASK_SETTLED, { order }));
+      dispatch(coinName, createActionFromPayload(ActionType.CANCELASK_SETTLED, { order }));
       checkOrderMatchQueue(coinName);
-      dispatch(coinName, create4mPayload(ActionType.CANCELASK_SETTLED0, {}));
+      dispatch(coinName, createActionFromPayload(ActionType.CANCELASK_SETTLED0, {}));
     }
   }
 }
@@ -309,7 +309,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   try {
     dispatch(
       coinName,
-      create4mPayload(ActionType.PLACEASK_START, { amount: adjustedAmount }),
+      createActionFromPayload(ActionType.PLACEASK_START, { amount: adjustedAmount }),
     );
     console.log(`Match Count (${coinName}): ${getState(coinName).matchCount}`);
     if (isBitkubPremium) {
@@ -323,7 +323,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     console.log(error);
     dispatch(
       coinName,
-      create4mPayload(ActionType.PLACEASK_FAILED, { amount: adjustedAmount }),
+      createActionFromPayload(ActionType.PLACEASK_FAILED, { amount: adjustedAmount }),
     );
     checkOrderMatchQueue(coinName);
   } finally {
@@ -331,7 +331,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     console.log(result);
     dispatch(
       coinName,
-      create4mPayload(ActionType.PLACEASK_SETTLED, { order: result }),
+      createActionFromPayload(ActionType.PLACEASK_SETTLED, { order: result }),
     );
     checkOrderMatchQueue(coinName);
   }
@@ -404,9 +404,10 @@ async function onOrderBookChangeHandler(coinName) {
 
 export function getBitkubOrderbookChangeHandler(coinName) {
   return async (change) => {
-    console.log(`On Bitkub order changed : ${coinName}`);
     const changeObj = JSON.parse(change);
-    dispatch(coinName, create4mPayload(ActionType.BKBOOKCHANGE, changeObj));
+    if (changeObj.event === 'global.ticker') return;
+    console.log(`On Bitkub order changed : ${coinName}`);
+    dispatch(coinName, createActionFromPayload(ActionType.BKBOOKCHANGE, changeObj));
     onOrderBookChangeHandler(coinName);
   };
 }
@@ -415,7 +416,7 @@ export function getBinanceOrderbookChangeHandler(coinName) {
   return async (change) => {
     console.log(`On Binance order changed : ${coinName}`);
     console.log(`Format Binance order at USDTHB rate: ${USDTHB}`);
-    dispatch(coinName, create4mPayload(ActionType.BIBOOKCHANGE, change));
+    dispatch(coinName, createActionFromPayload(ActionType.BIBOOKCHANGE, change));
     onOrderBookChangeHandler(coinName);
   };
 }
@@ -439,7 +440,7 @@ export function getOrderMatchListener(coinName) {
 
     dispatch(
       coinName,
-      create4mPayload(ActionType.ORDERMATCHED_ADDQ, { sid, amt, rat }),
+      createActionFromPayload(ActionType.ORDERMATCHED_ADDQ, { sid, amt, rat }),
     );
 
     if (!getState(coinName).isPlacingAskOrder) {

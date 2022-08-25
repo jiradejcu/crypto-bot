@@ -15,7 +15,7 @@ import {
 
 import { subscribeOrderBook as subscribeBinanceOrderBook } from './connections/binance';
 
-import { create4mPayload, ActionType } from './action';
+import { createActionFromPayload, ActionType } from './action';
 
 // describe() describes what the test is testing
 describe('Action', () => {
@@ -42,7 +42,7 @@ describe('Action', () => {
     const ws = subscribeBitkubOrderBook(bkSymbolId, async (change_str) => {
       if (!isExit) {
         const change = JSON.parse(change_str);
-        const bkAction = create4mPayload(ActionType.BKBOOKCHANGE, change);
+        const bkAction = createActionFromPayload(ActionType.BKBOOKCHANGE, change);
 
         expect(bkAction.event).toBe(change.event);
         expect(JSON.stringify(bkAction.data)).toBe(JSON.stringify(change.data));
@@ -73,7 +73,7 @@ describe('Action', () => {
     let isExit = false;
     subscribeBinanceOrderBook(binanceSymbol, async (change) => {
       if (!isExit) {
-        const binanceAction = create4mPayload(ActionType.BIBOOKCHANGE, change);
+        const binanceAction = createActionFromPayload(ActionType.BIBOOKCHANGE, change);
 
         expect(binanceAction.symbol).toBe(change.symbol);
         expect(binanceAction.level).toBe(change.level);

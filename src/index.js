@@ -19,9 +19,10 @@ import {
 import { dispatch, logState } from './store';
 import trackedCoin from './constant';
 import startAuditor from './auditor';
-import { create4mPayload, ActionType } from './action';
+import { createActionFromPayload, ActionType } from './action';
 
 require('dotenv').config();
+const console = require('./console')('INDEX');
 
 console.log('crypto-bot running:');
 (async function main() {
@@ -41,7 +42,7 @@ console.log('crypto-bot running:');
       const coinInfo = binanceExchangeInfo.symbols.find((item) => item.symbol === binanceSymbol);
       dispatch(
         coinName,
-        create4mPayload(ActionType.INITSTATE, {
+        createActionFromPayload(ActionType.INIT_STATE, {
           coinInfo,
           bitkubBalance: bkBalance,
           binanceBalance,

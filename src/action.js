@@ -12,7 +12,7 @@
 
 export class ActionType {
   // Create new instances of the same class as static attributes
-  static INITSTATE = new ActionType('initialize_state');
+  static INIT_STATE = new ActionType('initialize_state');
 
   static BKBOOKCHANGE = new ActionType('bitkub_orderbook_change');
 
@@ -57,13 +57,13 @@ class GenericAction {
 
 class InitializeStateAction extends GenericAction {
   constructor(coinInfo, bitkubBalance, binanceBalance) {
-    super(ActionType.INITSTATE);
+    super(ActionType.INIT_STATE);
     this.coinInfo = structuredClone(coinInfo);
     this.bitkubBalance = structuredClone(bitkubBalance);
     this.binanceBalance = structuredClone(binanceBalance);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new InitializeStateAction(
       payload.coinInfo,
       payload.bitkubBalance,
@@ -84,7 +84,7 @@ class BinanceOrderBookChangeAction extends GenericAction {
     this.asks = structuredClone(asks);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new BinanceOrderBookChangeAction(
       payload.symbol,
       payload.level,
@@ -104,7 +104,7 @@ class BitkubOrderBookChangeAction extends GenericAction {
     this.data = structuredClone(data);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new BitkubOrderBookChangeAction(payload.event, payload.data);
   }
 }
@@ -115,7 +115,7 @@ class PlaceAskOrderStartAction extends GenericAction {
     this.amount = Number(amount);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new PlaceAskOrderStartAction(payload.amount);
   }
 }
@@ -126,7 +126,7 @@ class PlaceAskOrderFailedAction extends GenericAction {
     this.amount = Number(amount);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new PlaceAskOrderFailedAction(payload.amount);
   }
 }
@@ -137,7 +137,7 @@ class PlaceAskOrderSettledAction extends GenericAction {
     this.order = structuredClone(order);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new PlaceAskOrderSettledAction(payload.order);
   }
 }
@@ -147,7 +147,7 @@ class PlaceBidOrderStartAction extends GenericAction {
     super(ActionType.PLACEBID_START);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new PlaceBidOrderStartAction();
   }
 }
@@ -157,7 +157,7 @@ class PlaceBidOrderFailedAction extends GenericAction {
     super(ActionType.PLACEBID_FAILED);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new PlaceBidOrderFailedAction();
   }
 }
@@ -167,7 +167,7 @@ class PlaceBidOrderSettledAction extends GenericAction {
     super(ActionType.PLACEBID_SETTLED);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new PlaceBidOrderSettledAction();
   }
 }
@@ -177,7 +177,7 @@ class CancelAskOrderStartAction extends GenericAction {
     super(ActionType.CANCELASK_START);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new CancelAskOrderStartAction();
   }
 }
@@ -187,7 +187,7 @@ class CancelAskOrderFailedAction extends GenericAction {
     super(ActionType.CANCELASK_FAILED);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new CancelAskOrderFailedAction();
   }
 }
@@ -198,7 +198,7 @@ class CancelAskOrderSettledAction extends GenericAction {
     this.order = structuredClone(order);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new CancelAskOrderSettledAction(payload.order);
   }
 }
@@ -208,7 +208,7 @@ class CancelAskOrderSettledAction0 extends GenericAction {
     super(ActionType.CANCELASK_SETTLED0);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new CancelAskOrderSettledAction0();
   }
 }
@@ -221,7 +221,7 @@ class OrderMatchedAddQueueAction extends GenericAction {
     this.rat = structuredClone(rat);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new OrderMatchedAddQueueAction(payload.sid, payload.amt, payload.rat);
   }
 }
@@ -231,7 +231,7 @@ class OrderMatchedRemoveQueueAction extends GenericAction {
     super(ActionType.ORDERMATCHED_REMOVEQ);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new OrderMatchedRemoveQueueAction();
   }
 }
@@ -241,48 +241,48 @@ class OrderMatchedUnsetOrderAction extends GenericAction {
     super(ActionType.ORDERMATCHED_UNSETORDER);
   }
 
-  static create4mPayload(payload) {
+  static createActionFromPayload(payload) {
     return new OrderMatchedUnsetOrderAction();
   }
 }
 
-export function create4mPayload(type, payload) {
+export function createActionFromPayload(type, payload) {
   console.assert(type instanceof ActionType);
   const actionType = type;
   let action;
 
-  if (actionType === ActionType.INITSTATE) {
-    action = InitializeStateAction.create4mPayload(payload);
+  if (actionType === ActionType.INIT_STATE) {
+    action = InitializeStateAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.BIBOOKCHANGE) {
-    action = BinanceOrderBookChangeAction.create4mPayload(payload);
+    action = BinanceOrderBookChangeAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.BKBOOKCHANGE) {
-    action = BitkubOrderBookChangeAction.create4mPayload(payload);
+    action = BitkubOrderBookChangeAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.PLACEBID_START) {
-    action = PlaceBidOrderStartAction.create4mPayload(payload);
+    action = PlaceBidOrderStartAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.PLACEBID_FAILED) {
-    action = PlaceBidOrderFailedAction.create4mPayload(payload);
+    action = PlaceBidOrderFailedAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.PLACEBID_SETTLED) {
-    action = PlaceBidOrderSettledAction.create4mPayload(payload);
+    action = PlaceBidOrderSettledAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.PLACEASK_START) {
-    action = PlaceAskOrderStartAction.create4mPayload(payload);
+    action = PlaceAskOrderStartAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.PLACEASK_FAILED) {
-    action = PlaceAskOrderFailedAction.create4mPayload(payload);
+    action = PlaceAskOrderFailedAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.PLACEASK_SETTLED) {
-    action = PlaceAskOrderSettledAction.create4mPayload(payload);
+    action = PlaceAskOrderSettledAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.CANCELASK_START) {
-    action = CancelAskOrderStartAction.create4mPayload(payload);
+    action = CancelAskOrderStartAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.CANCELASK_FAILED) {
-    action = CancelAskOrderFailedAction.create4mPayload(payload);
+    action = CancelAskOrderFailedAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.CANCELASK_SETTLED) {
-    action = CancelAskOrderSettledAction.create4mPayload(payload);
+    action = CancelAskOrderSettledAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.CANCELASK_SETTLED0) {
-    action = CancelAskOrderSettledAction0.create4mPayload(payload);
+    action = CancelAskOrderSettledAction0.createActionFromPayload(payload);
   } else if (actionType === ActionType.ORDERMATCHED_ADDQ) {
-    action = OrderMatchedAddQueueAction.create4mPayload(payload);
+    action = OrderMatchedAddQueueAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.ORDERMATCHED_REMOVEQ) {
-    action = OrderMatchedRemoveQueueAction.create4mPayload(payload);
+    action = OrderMatchedRemoveQueueAction.createActionFromPayload(payload);
   } else if (actionType === ActionType.ORDERMATCHED_UNSETORDER) {
-    action = OrderMatchedUnsetOrderAction.create4mPayload(payload);
+    action = OrderMatchedUnsetOrderAction.createActionFromPayload(payload);
   }
 
   return action;

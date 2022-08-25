@@ -8,8 +8,6 @@ export default pino(
   {
     level: process.env.PINO_LOG_LEVEL || 'info',
   },
-  // ${__dirname} = /app/dist/ 
-  // let's use date in the filename for simply log rotation.
-  pino.destination(`${__dirname}/trading.log`)  // 
+  pino.destination(`./log/${new Date().toISOString().slice(0, 10)}_trading.log`)
 );
 
