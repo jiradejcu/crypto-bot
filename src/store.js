@@ -1,7 +1,7 @@
-import { State } from './state';
+import State from './state';
 import { ActionType } from './action';
 
-import { plogger } from './logger';
+import logger from './logger';
 
 const USDTHB = Number(process.env.USDTHB);
 
@@ -45,7 +45,7 @@ function formatBinanceOrder({ price, quantity }) {
 
 export function dispatch(coinName, action) {
   // log before changing state
-  const coinLogger = plogger.child({ coin: coinName });
+  const coinLogger = logger.child({ coin: coinName });
   coinLogger.info({
     action,
     state: allStates[coinName],

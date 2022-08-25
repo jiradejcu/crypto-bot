@@ -4,7 +4,7 @@
 
 import pino from 'pino';
 
-export const plogger = pino(
+export default pino(
   {
     level: process.env.PINO_LOG_LEVEL || 'info',
   },

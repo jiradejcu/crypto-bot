@@ -72,9 +72,10 @@ async function ensureNoPositionLeft() {
   console.log('current bitkubWallet:', bitkubWallet);
   console.log('current binanceWallet:', binanceWallet);
 
-  tradeCoins.forEach((coinName) => {
+  for (let i = 0; i < tradeCoins.length; i += 1) {
+    const coinName = tradeCoins[i];
     if (tradeIsPlacingAskOrder(coinName) || tradeIsPlacingBidOrder(coinName)) return;
-  });
+  };
 
   tradeCoins.forEach(async (coinName) => {
     const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
