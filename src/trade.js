@@ -161,7 +161,7 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
     dispatch(coinName, createActionFromPayload(ActionType.PLACEBID_START, {}));
 
     if (isBitkubPremium) {
-      const price = Number(rat) / USDTHB;
+      const price = Number(rat);
       const amount = roundLotSize(coinName, amt);
       console.log(`Place binance bid order : ${binanceSymbol} ${amount}@${price}`);
       result = await placeBinanceBid(binanceSymbol, amount, price, type);
