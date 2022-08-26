@@ -3,12 +3,15 @@ import {
   getWallet as getBitkubWallet,
   subscribeOrderBook as subscribeBitkubOrderBook,
   subscribeTradeStream as subscribeBitkubTradeStream,
+  parseOrderMatch as parseBitkubOrderMatch,
+  reverseIrregularSymbol,
 } from './connections/bitkub';
 import {
   getExchangeInfo as getBinanceExchangeInfo,
   getWallet as getBinanceWallet,
   subscribeOrderBook as subscribeBinanceOrderBook,
   subscribeTradeStream as subscribeBinanceTradeStream,
+  parseOrderMatch as parseBinanceOrderMatch,
 } from './connections/binance';
 import {
   getBinanceOrderbookChangeHandler,
@@ -28,15 +31,21 @@ console.log('crypto-bot running:');
 (async function main() {
   try {
     startAuditor();
-    const bkWallet = await getBitkubWallet();
-    const bkSymbols = await getBitkubSymbols();
+    const bitkubWallet = await getBitkubWallet();
+    const bitkubSymbols = await getBitkubSymbols();
     const binanceWallet = await getBinanceWallet();
     const binanceExchangeInfo = await getBinanceExchangeInfo();
 
     Object.keys(trackedCoin).forEach((coinName) => {
-      const { trade, bkSymbol, binanceSymbol } = trackedCoin[coinName];
-      const { id: bkSymbolId } = { ...bkSymbols.result.find((item) => item.symbol === bkSymbol) };
-      const bkBalance = Number(bkWallet[coinName]);
+      const { trade, bitkubSymbol, binanceSymbol } = trackedCoin[coinName];
+      const { id: bitkubSymbolId } = {
+        ...bitkubSymbols.result.find((item) => item.symbol === bitkubSymbol),
+      };
+      const bitkubBalance = Number(
+        bitkubWallet[
+          reverseIrregularSymbol[coinName] ? reverseIrregularSymbol[coinName] : coinName
+        ],
+      );
       const binanceWalletItem = binanceWallet.find((item) => item.coin === coinName);
       const binanceBalance = Number(binanceWalletItem ? binanceWalletItem.free : 0);
       const coinInfo = binanceExchangeInfo.symbols.find((item) => item.symbol === binanceSymbol);
@@ -44,18 +53,22 @@ console.log('crypto-bot running:');
         coinName,
         createActionFromPayload(ActionType.INIT_STATE, {
           coinInfo,
-          bitkubBalance: bkBalance,
+          bitkubBalance,
           binanceBalance,
         }),
       );
       if (process.env.TRADE === 'true' && trade) {
         console.log(`start trade: ${coinName}`);
-        subscribeBitkubOrderBook(bkSymbolId, getBitkubOrderbookChangeHandler(coinName));
+        subscribeBitkubOrderBook(bitkubSymbolId, getBitkubOrderbookChangeHandler(coinName));
         subscribeBinanceOrderBook(binanceSymbol, getBinanceOrderbookChangeHandler(coinName));
         if (process.env.IS_BITKUB_PREMIUM === 'true') {
-          subscribeBitkubTradeStream(bkSymbol, getOrderMatchListener(coinName));
+          subscribeBitkubTradeStream(bitkubSymbol, (data) => {
+            getOrderMatchListener(coinName)(parseBitkubOrderMatch(data));
+          });
         } else {
-          subscribeBinanceTradeStream(binanceSymbol, getOrderMatchListener(coinName));
+          subscribeBinanceTradeStream(binanceSymbol, (data) => {
+            getOrderMatchListener(coinName)(parseBinanceOrderMatch(data));
+          });
         }
       }
     });

@@ -16,13 +16,13 @@ require('dotenv').config();
 
 (async function main() {
   try {
-    const bkWallet = await getBitkubWallet();
+    const bitkubWallet = await getBitkubWallet();
     const binanceWallet = await getBinanceWallet();
-    console.log(bkWallet);
+    console.log(bitkubWallet);
     console.log(binanceWallet);
 
     // const { binanceSymbol: symbol } = trackedCoin.ALPHA;
-    // const { bkSymbol: symbol } = trackedCoin.ALPHA;
+    // const { bitkubSymbol: symbol } = trackedCoin.ALPHA;
     // console.log(await placeBid(symbol, 20, 21.0));
     // console.log(await placeAsk(symbol, 20, 24.0));
     // Binance cancel by symbol

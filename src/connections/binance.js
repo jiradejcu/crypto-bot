@@ -103,3 +103,10 @@ export async function getTickers() {
   const result = await client.allBookTickers();
   return result;
 }
+
+export function parseOrderMatch(data) {
+  const sid = data.sellerOrderId;
+  const amt = Number(data.quantity);
+  const rat = Number(data.price) * USDTHB;
+  return [{ sid, amt, rat }];
+}

@@ -17,7 +17,7 @@ const console = require('./console')('TRADE');
 
 const isBitkubPremium = process.env.IS_BITKUB_PREMIUM === 'true';
 // TODO change to rate decimal for each individual coin
-const RATE_DECIMAL = 2;
+const RATE_DECIMAL = 6;
 const USDTHB = Number(process.env.USDTHB);
 const profitMargin = Number(process.env.PROFIT_MARGIN);
 const maxTradingAmount = Number(process.env.MAX_TRADE_AMOUNT);
@@ -36,7 +36,7 @@ const filterAskOrderLowerThanHighestBid = (highestBidRate) => (askOrder) =>
 
 // Calculate amount to buy from existing askOrders arrays that still has average price not higher than targetPrice
 // TODO: Handle partial ask order match
-function calculateTradeAmount( coinName, targetRate, askOrders) {
+function calculateTradeAmount(coinName, targetRate, askOrders) {
   let accumAmount = 0;
   let averageAskRate;
   let previousAverageAskRate;
@@ -77,8 +77,8 @@ function calculateTradeAmount( coinName, targetRate, askOrders) {
 function getBookOrders(coinName) {
   if (isBitkubPremium) {
     return {
-      highExchangeBidOrders: getState(coinName).orderInfo.bkBidOrders,
-      highExchangeAskOrders: getState(coinName).orderInfo.bkAskOrders,
+      highExchangeBidOrders: getState(coinName).orderInfo.bitkubBidOrders,
+      highExchangeAskOrders: getState(coinName).orderInfo.bitkubAskOrders,
       lowExchangeBidOrders: getState(coinName).orderInfo.binanceBidOrders,
       lowExchangeAskOrders: getState(coinName).orderInfo.binanceAskOrders,
     };
@@ -86,8 +86,8 @@ function getBookOrders(coinName) {
   return {
     highExchangeBidOrders: getState(coinName).orderInfo.binanceBidOrders,
     highExchangeAskOrders: getState(coinName).orderInfo.binanceAskOrders,
-    lowExchangeBidOrders: getState(coinName).orderInfo.bkBidOrders,
-    lowExchangeAskOrders: getState(coinName).orderInfo.bkAskOrders,
+    lowExchangeBidOrders: getState(coinName).orderInfo.bitkubBidOrders,
+    lowExchangeAskOrders: getState(coinName).orderInfo.bitkubAskOrders,
   };
 }
 
@@ -152,7 +152,7 @@ export function calculateCoinAmount(coinName, fiatAmount) {
 }
 
 export async function placeBidOrder(coinName, amt, rat, type = 'market') {
-  const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
+  const { bitkubSymbol, binanceSymbol } = trackedCoin[coinName];
   let result;
 
   try {
@@ -168,8 +168,8 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
       const amount = roundLotSize(coinName, amt);
       const fiatAmount = calculateFiatAmount(coinName, amount);
 
-      console.log(`Place bitkub bid order : ${bkSymbol} ${fiatAmount}[THB]@${price}`);
-      result = await placeBitkubBid(bkSymbol, fiatAmount, price, type);
+      console.log(`Place bitkub bid order : ${bitkubSymbol} ${fiatAmount}[THB]@${price}`);
+      result = await placeBitkubBid(bitkubSymbol, fiatAmount, price, type);
     }
     console.log(`Bid order has been placed`);
     console.log(result);
@@ -253,13 +253,12 @@ function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
   let coinBalance;
   let fiatAmount;
   if (isBitkubPremium) {
-    coinBalance = getState(coinName).orderInfo.bkBalance;
+    coinBalance = getState(coinName).orderInfo.bitkubBalance;
     fiatAmount = getState('USDT').orderInfo.binanceBalance / USDTHB;
     // orderInfo.USDT.binanceBalance / USDTHB;
   } else {
     coinBalance = getState(coinName).orderInfo.binanceBalance;
-    fiatAmount = getState('THB').orderInfo.bkBalance;
-    // orderInfo.THB.bkBalance;
+    fiatAmount = getState('THB').orderInfo.bitkubBalance;
   }
   const recoverableAmount = calculateCoinAmount(coinName, fiatAmount);
   console.log(
@@ -279,7 +278,7 @@ function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   console.log(`Attempt to place ask order : ${coinName} for ${amt}@${rat}`);
   const { order } = getState(coinName).orderInfo;
-  const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
+  const { bitkubSymbol, binanceSymbol } = trackedCoin[coinName];
   let adjustedAmount;
   if (order) {
     adjustedAmount = calculateAdjustedAmount(coinName, amt, order.amt);
@@ -314,7 +313,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
     console.log(`Match Count (${coinName}): ${getState(coinName).matchCount}`);
     if (isBitkubPremium) {
       console.log(`Place bitkub ask order : ${coinName} for ${adjustedAmount}@${rat}`);
-      result = await placeBitkubAsk(bkSymbol, adjustedAmount, rat, type);
+      result = await placeBitkubAsk(bitkubSymbol, adjustedAmount, rat, type);
     } else {
       console.log(`Place binance ask order : ${coinName} for ${adjustedAmount}@${rat}`);
       result = await placeBinanceAsk(binanceSymbol, adjustedAmount, rat, type);
@@ -329,10 +328,7 @@ export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
   } finally {
     console.log(`Ask order for ${coinName} has been placed`);
     console.log(result);
-    dispatch(
-      coinName,
-      createActionFromPayload(ActionType.PLACEASK_SETTLED, { order: result }),
-    );
+    dispatch(coinName, createActionFromPayload(ActionType.PLACEASK_SETTLED, { order: result }));
     checkOrderMatchQueue(coinName);
   }
 }
@@ -423,29 +419,13 @@ export function getBinanceOrderbookChangeHandler(coinName) {
 
 export function getOrderMatchListener(coinName) {
   return async (data) => {
-    let sid;
-    let amt;
-    let rat;
-    if (isBitkubPremium) {
-      const parsed = JSON.parse(data);
-      sid = parsed.sid;
-      amt = parsed.amt;
-      rat = parsed.rat;
-    } else {
-      sid = data.sellerOrderId;
-      amt = Number(data.quantity);
-      rat = Number(data.price) * USDTHB;
-    }
-    console.log(`On order matched : ${coinName}, sid ${sid}, amt ${amt}, rat ${rat}`);
-
-    dispatch(
-      coinName,
-      createActionFromPayload(ActionType.ORDERMATCHED_ADDQ, { sid, amt, rat }),
-    );
-
-    if (!getState(coinName).isPlacingAskOrder) {
-      checkOrderMatchQueue(coinName);
-    }
+    data.forEach(({ sid, amt, rat }) => {
+      console.log(`On order matched : ${coinName}, sid ${sid}, amt ${amt}, rat ${rat}`);
+      dispatch(coinName, createActionFromPayload(ActionType.ORDERMATCHED_ADDQ, { sid, amt, rat }));
+      if (!getState(coinName).isPlacingAskOrder) {
+        checkOrderMatchQueue(coinName);
+      }
+    });
   };
 }
 

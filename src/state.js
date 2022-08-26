@@ -6,7 +6,7 @@
  * https://stackoverflow.com/q/42652423/
  * */
 export default class State {
-  constructor(coinInfo, bkBalance, binanceBalance) {
+  constructor(coinInfo, bitkubBalance, binanceBalance) {
     this.matchCount = 0;
     this.currentTradingAmount = 0;
     this.isPlacingAskOrder = false;
@@ -14,11 +14,11 @@ export default class State {
     this.orderMatchQueue = [];
     this.orderInfo = {
       coinInfo, // binanceExchangeInfo.symbols
-      bkBalance, // coin in BitKub
+      bitkubBalance, // coin in Bitkub
       binanceBalance, // coin in Binance
       order: undefined,
-      bkBidOrders: [],
-      bkAskOrders: [],
+      bitkubBidOrders: [],
+      bitkubAskOrders: [],
       binanceBidOrders: [],
       binanceAskOrders: [],
     };

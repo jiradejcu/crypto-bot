@@ -14,8 +14,8 @@ require('dotenv').config();
 console.log('crypto-bot-notify running:');
 
 async function getIntersectSymbolNames() {
-  const bkSymbols = await getBitkubSymbols();
-  const bkSymbolNames = bkSymbols.result
+  const bitkubSymbols = await getBitkubSymbols();
+  const bitkubSymbolNames = bitkubSymbols.result
     .map(({ symbol }) => symbol.slice(4))
     .map((symbol) => (symbol in irregularSymbol ? irregularSymbol[symbol] : symbol));
 
@@ -24,7 +24,7 @@ async function getIntersectSymbolNames() {
     .map(({ symbol }) => symbol)
     .filter((symbol) => /USDT$/.test(symbol) || /BUSD$/.test(symbol))
     .map((symbol) => symbol.slice(0, symbol.length - 4));
-  const intersectSymbolNames = intersect(bkSymbolNames, binanceSymbolNames);
+  const intersectSymbolNames = intersect(bitkubSymbolNames, binanceSymbolNames);
   return intersectSymbolNames;
 }
 

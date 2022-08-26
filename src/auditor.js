@@ -78,7 +78,7 @@ async function ensureNoPositionLeft() {
   };
 
   tradeCoins.forEach(async (coinName) => {
-    const { bkSymbol, binanceSymbol } = trackedCoin[coinName];
+    const { bitkubSymbol, binanceSymbol } = trackedCoin[coinName];
     const initialBitkubAmount = startBitkubWallet[coinName];
     console.log(`${coinName}: initialBitkubAmount >>`, initialBitkubAmount);
     const initialBinanceAmount = startBinanceWallet[coinName];
@@ -128,16 +128,16 @@ async function ensureNoPositionLeft() {
         const amount = roundLotSize(coinName, totalSell - totalBuy);
         const fiatAmount = calculateFiatAmount(coinName, amount);
         notify({
-          message: `${coinName} position not 0 (sell=${totalSell}, buy=${totalBuy}), must bid ${bkSymbol} ${fiatAmount}[THB]@market from binance`,
+          message: `${coinName} position not 0 (sell=${totalSell}, buy=${totalBuy}), must bid ${bitkubSymbol} ${fiatAmount}[THB]@market from binance`,
         });
         if (process.env.AUDIT_AUTO_REBALANCE_POSITION === true) {
-          await placeBitkubBid(bkSymbol, fiatAmount, 0, 'MARKET');
+          await placeBitkubBid(bitkubSymbol, fiatAmount, 0, 'MARKET');
           console.log(
-            `-- AUTO_REBALANCE -- placeBitkubBid: ${bkSymbol}, ${fiatAmount}[THB]@marketprice`,
+            `-- AUTO_REBALANCE -- placeBitkubBid: ${bitkubSymbol}, ${fiatAmount}[THB]@marketprice`,
           );
         } else {
           console.log(
-            `-- MANUAL_REBALANCE -- placeBitkubBid: ${bkSymbol}, ${fiatAmount}[THB]@marketprice`,
+            `-- MANUAL_REBALANCE -- placeBitkubBid: ${bitkubSymbol}, ${fiatAmount}[THB]@marketprice`,
           );
         }
       }

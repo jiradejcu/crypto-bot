@@ -244,3 +244,15 @@ export const irregularSymbol = {
 };
 
 export const reverseIrregularSymbol = Object.assign({}, ...Object.entries(irregularSymbol).map(([a,b]) => ({ [b]: a })));
+
+export function parseOrderMatch(data) {
+  const results = [];
+  data.split(/\r?\n/).forEach((line) => {
+    const parsed = JSON.parse(line);
+    const {sid} = parsed;
+    const {amt} = parsed;
+    const {rat} = parsed;
+    results.push({ sid, amt, rat });
+  });
+  return results;
+}

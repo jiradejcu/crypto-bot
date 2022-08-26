@@ -57,19 +57,19 @@ export function dispatch(coinName, action) {
     allStates[coinName] = curCoinState;
   } else if (action.type === ActionType.BKBOOKCHANGE) {
     if (action.event === 'bidschanged') {
-      allStates[coinName].orderInfo.bkBidOrders = action.data.map((order) =>
+      allStates[coinName].orderInfo.bitkubBidOrders = action.data.map((order) =>
         formatBitkubOrder(order),
       );
     } else if (action.event === 'askschanged') {
-      allStates[coinName].orderInfo.bkAskOrders = action.data.map((order) =>
+      allStates[coinName].orderInfo.bitkubAskOrders = action.data.map((order) =>
         formatBitkubOrder(order),
       );
     } else if (action.event === 'tradeschanged') {
       const [, bidOrders, askOrders] = action.data;
-      allStates[coinName].orderInfo.bkBidOrders = bidOrders.map((order) =>
+      allStates[coinName].orderInfo.bitkubBidOrders = bidOrders.map((order) =>
         formatBitkubOrder(order),
       );
-      allStates[coinName].orderInfo.bkAskOrders = askOrders.map((order) =>
+      allStates[coinName].orderInfo.bitkubAskOrders = askOrders.map((order) =>
         formatBitkubOrder(order),
       );
     }

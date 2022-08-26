@@ -20,26 +20,26 @@ import { createActionFromPayload, ActionType } from './action';
 // describe() describes what the test is testing
 describe('Action', () => {
   const trackedCoin = {
-    BTC: { trade: true, bkSymbol: 'THB_BTC', binanceSymbol: 'BTCUSDT' },
+    BTC: { trade: true, bitkubSymbol: 'THB_BTC', binanceSymbol: 'BTCUSDT' },
   };
 
-  let bkWallet = null;
-  let bkSymbols = null;
+  let bitkubWallet = null;
+  let bitkubSymbols = null;
 
   // Applies to all tests in this file
   beforeAll(async () => {
-    bkWallet = await getBitkubWallet();
-    bkSymbols = await getBitkubSymbols();
+    bitkubWallet = await getBitkubWallet();
+    bitkubSymbols = await getBitkubSymbols();
   });
 
   it('returns BitkubAction', async () => {
     const coinName = 'BTC';
-    // const { trade, bkSymbol, binanceSymbol } = trackedCoin[coinName];
-    const { bkSymbol } = trackedCoin[coinName];
-    const { id: bkSymbolId } = { ...bkSymbols.result.find((item) => item.symbol === bkSymbol) };
+    // const { trade, bitkubSymbol, binanceSymbol } = trackedCoin[coinName];
+    const { bitkubSymbol } = trackedCoin[coinName];
+    const { id: bitkubSymbolId } = { ...bitkubSymbols.result.find((item) => item.symbol === bitkubSymbol) };
 
     let isExit = false;
-    const ws = subscribeBitkubOrderBook(bkSymbolId, async (change_str) => {
+    const ws = subscribeBitkubOrderBook(bitkubSymbolId, async (change_str) => {
       if (!isExit) {
         const change = JSON.parse(change_str);
         const bkAction = createActionFromPayload(ActionType.BKBOOKCHANGE, change);
