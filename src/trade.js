@@ -116,7 +116,7 @@ export function calculateFiatAmount(coinName, coinAmount) {
   }
   console.log(
     `Calculate bid fiat amount for ${coinAmount} ${coinName} => ${fiatAmount} THB (${bids
-      .map(({ amount, rate, vol }) => `${amount}@${rate}[${vol}]`)
+      .map(({ amount, rate, vol }) => `${amount}@${rate}[vol:${vol}]`)
       .join(', ')})`,
   );
   return fiatAmount;
@@ -147,7 +147,7 @@ export function calculateCoinAmount(coinName, fiatAmount) {
   }
   console.log(
     `Calculate bid coin amount for ${fiatAmount} THB => ${coinAmount} ${coinName} (${bids
-      .map(({ amount, rate }) => `${amount}@${rate}`)
+      .map(({ amount, rate, vol }) => `${amount}@${rate}[vol:${vol}]`)
       .join(', ')})`,
   );
   return coinAmount;
