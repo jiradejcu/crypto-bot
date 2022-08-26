@@ -11,12 +11,12 @@ export default class State {
     this.currentTradingAmount = 0;
     this.isPlacingAskOrder = false;
     this.isPlacingBidOrder = false;
+    this.coinInfo = coinInfo;
     this.orderMatchQueue = [];
     this.orderInfo = {
-      coinInfo, // binanceExchangeInfo.symbols
+      order: undefined,
       bitkubBalance, // coin in Bitkub
       binanceBalance, // coin in Binance
-      order: undefined,
       bitkubBidOrders: [],
       bitkubAskOrders: [],
       binanceBidOrders: [],

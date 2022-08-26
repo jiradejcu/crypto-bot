@@ -23,7 +23,7 @@ const profitMargin = Number(process.env.PROFIT_MARGIN);
 const maxTradingAmount = Number(process.env.MAX_TRADE_AMOUNT);
 
 export function roundLotSize(coinName, amt) {
-  const { coinInfo } = getState(coinName).orderInfo;
+  const { coinInfo } = getState(coinName);
   const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
   const decimal = Math.log10(1 / Number(lotSize.stepSize));
   let amount = amt < lotSize.minQty ? 0 : amt;
@@ -145,7 +145,7 @@ export function calculateCoinAmount(coinName, fiatAmount) {
   }
   console.log(
     `Calculate bid coin amount for ${fiatAmount} THB => ${coinAmount} ${coinName} (${bids
-      .map(({ amount, rate, vol }) => `${amount}@${rate}[${vol}]`)
+      .map(({ amount, rate }) => `${amount}@${rate}`)
       .join(', ')})`,
   );
   return coinAmount;
@@ -182,9 +182,18 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
 }
 
 function getMinNotional(coinName) {
-  const { coinInfo } = getState(coinName).orderInfo;
-  const minNotional = coinInfo.filters.find((filter) => filter.filterType === 'MIN_NOTIONAL');
-  return minNotional.minNotional;
+  const { coinInfo } = getState(coinName);
+  const filter = coinInfo.filters.find((filter) => filter.filterType === 'MIN_NOTIONAL');
+  return filter.minNotional;
+}
+
+function getTickSize(coinName) {
+  if (isBitkubPremium) {
+    return trackedCoin[coinName].tickSize ? trackedCoin[coinName].tickSize : 0.01;
+  }
+  const { coinInfo } = getState(coinName);
+  const filter = coinInfo.filters.find((filter) => filter.filterType === 'PRICE_FILTER');
+  return filter.tickSize * USDTHB;
 }
 
 async function checkOrderMatchQueue(coinName) {
@@ -197,7 +206,8 @@ async function checkOrderMatchQueue(coinName) {
       console.log(`Order ID: ${id} Matched Order ID: ${sid}`);
       if (id === sid) {
         // Place match amount bid at market price on cheaper side
-        const { coinInfo, order } = getState(coinName).orderInfo;
+        const { coinInfo } = getState(coinName);
+        const { order } = getState(coinName).orderInfo;
         const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
         order.amt -= amt;
         if (order.amt < lotSize.minQty) {
@@ -376,10 +386,11 @@ async function onOrderBookChangeHandler(coinName) {
   if (!tradedAtHighestBid && highExchangeAskOrders.length > 0) {
     const { rate: askRate } = highExchangeAskOrders[0];
     let discountedAskRate;
+    const tickSize = getTickSize(coinName);
     if (order && askRate.toFixed(RATE_DECIMAL) === order.rat.toFixed(RATE_DECIMAL))
       discountedAskRate = askRate;
     // TODO change to single step for each individual coin
-    else discountedAskRate = askRate - 0.01;
+    else discountedAskRate = askRate - tickSize;
     const maxBidRateLimit = discountedAskRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
     console.log(
