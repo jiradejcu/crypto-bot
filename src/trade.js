@@ -92,6 +92,7 @@ function getBookOrders(coinName) {
 }
 
 export function calculateFiatAmount(coinName, coinAmount) {
+  console.log(`Start calculate bid fiat amount for ${coinAmount} ${coinName} => THB`);
   const { lowExchangeAskOrders: askOrders } = getBookOrders(coinName);
   const bids = [];
   let fiatAmount = 0;
@@ -106,7 +107,7 @@ export function calculateFiatAmount(coinName, coinAmount) {
     remainingAmount -= amount;
     currentOrder += 1;
   }
-  if (remainingAmount > 0) {
+  if (remainingAmount > 0 && askOrders.length > 0) {
     const amount = remainingAmount;
     const { rate } = askOrders[askOrders.length - 1];
     const vol = amount * rate;
@@ -122,6 +123,7 @@ export function calculateFiatAmount(coinName, coinAmount) {
 }
 
 export function calculateCoinAmount(coinName, fiatAmount) {
+  console.log(`Start calculate bid coin amount for ${fiatAmount} THB => ${coinName}`);
   const { lowExchangeAskOrders: askOrders } = getBookOrders(coinName);
   const bids = [];
   let coinAmount = 0;
@@ -136,7 +138,7 @@ export function calculateCoinAmount(coinName, fiatAmount) {
     remainingAmount -= vol;
     currentOrder += 1;
   }
-  if (remainingAmount > 0) {
+  if (remainingAmount > 0 && askOrders.length > 0) {
     const vol = remainingAmount;
     const { rate } = askOrders[askOrders.length - 1];
     const amount = vol / rate;
@@ -263,9 +265,9 @@ function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
   let coinBalance;
   let fiatAmount;
   if (isBitkubPremium) {
+    const { binanceSymbol } = trackedCoin[coinName];
     coinBalance = getState(coinName).orderInfo.bitkubBalance;
-    fiatAmount = getState('USDT').orderInfo.binanceBalance / USDTHB;
-    // orderInfo.USDT.binanceBalance / USDTHB;
+    fiatAmount = getState(binanceSymbol.slice(binanceSymbol.length - 4)).orderInfo.binanceBalance * USDTHB;
   } else {
     coinBalance = getState(coinName).orderInfo.binanceBalance;
     fiatAmount = getState('THB').orderInfo.bitkubBalance;

@@ -68,6 +68,9 @@ export default {
     trade: false,
     bitkubSymbol: 'THB_USDT',
   },
+  BUSD: {
+    trade: false,
+  },
   THB: {
     trade: false,
   },
