@@ -22,11 +22,12 @@ const USDTHB = Number(process.env.USDTHB);
 const profitMargin = Number(process.env.PROFIT_MARGIN);
 const maxTradingAmount = Number(process.env.MAX_TRADE_AMOUNT);
 
-export function roundLotSize(coinName, amt) {
+export function floorLotSize(coinName, amt) {
   const { coinInfo } = getState(coinName);
   const lotSize = coinInfo.filters.find((filter) => filter.filterType === 'LOT_SIZE');
   const decimal = Math.log10(1 / Number(lotSize.stepSize));
   let amount = amt < lotSize.minQty ? 0 : amt;
+  amount = Math.floor(amount * 10 ** decimal) / 10 ** decimal;
   amount = amount.toFixed(decimal > 0 ? decimal : 0);
   return amount;
 }
@@ -47,7 +48,7 @@ function calculateTradeAmount(coinName, targetRate, askOrders) {
   for (let i = 0; i < askOrders.length; i++) {
     const { rate, amount } = askOrders[i];
     console.log(
-      `Ask order ${i} rate ${rate.toFixed(RATE_DECIMAL)} amount ${roundLotSize(coinName, amount)}`,
+      `Ask order ${i} rate ${rate.toFixed(RATE_DECIMAL)} amount ${floorLotSize(coinName, amount)}`,
     );
     if (typeof averageAskRate === 'undefined') {
       previousAverageAskRate = rate;
@@ -69,7 +70,7 @@ function calculateTradeAmount(coinName, targetRate, askOrders) {
       ).toFixed(RATE_DECIMAL)}`,
     );
   }
-  accumAmount = roundLotSize(coinName, accumAmount);
+  accumAmount = floorLotSize(coinName, accumAmount);
   console.log(`Accumulate amount : ${accumAmount}`);
   return accumAmount;
 }
@@ -162,12 +163,12 @@ export async function placeBidOrder(coinName, amt, rat, type = 'market') {
 
     if (isBitkubPremium) {
       const price = Number(rat);
-      const amount = roundLotSize(coinName, amt);
+      const amount = floorLotSize(coinName, amt);
       console.log(`Place binance bid order : ${binanceSymbol} ${amount}@${price}`);
       result = await placeBinanceBid(binanceSymbol, amount, price, type);
     } else {
       const price = Number(rat);
-      const amount = roundLotSize(coinName, amt);
+      const amount = floorLotSize(coinName, amt);
       const fiatAmount = calculateFiatAmount(coinName, amount);
 
       console.log(`Place bitkub bid order : ${bitkubSymbol} ${fiatAmount}[THB]@${price}`);
@@ -267,7 +268,8 @@ function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
   if (isBitkubPremium) {
     const { binanceSymbol } = trackedCoin[coinName];
     coinBalance = getState(coinName).orderInfo.bitkubBalance;
-    fiatAmount = getState(binanceSymbol.slice(binanceSymbol.length - 4)).orderInfo.binanceBalance * USDTHB;
+    fiatAmount =
+      getState(binanceSymbol.slice(binanceSymbol.length - 4)).orderInfo.binanceBalance * USDTHB;
   } else {
     coinBalance = getState(coinName).orderInfo.binanceBalance;
     fiatAmount = getState('THB').orderInfo.bitkubBalance;
@@ -284,7 +286,7 @@ function calculateAdjustedAmount(coinName, amt, currentOrderAmount) {
     coinBalance,
     recoverableAmount,
   );
-  return roundLotSize(coinName, adjustedAmount);
+  return floorLotSize(coinName, adjustedAmount);
 }
 
 export async function placeAskOrder(coinName, amt, rat, type = 'limit') {
@@ -365,7 +367,7 @@ async function onOrderBookChangeHandler(coinName) {
   if (highExchangeBidOrders.length > 0) {
     // Check if selling at high exchange highest bid rate and buying at low exchange average ask rate will make profit
     const { rate: askRate, amount } = highExchangeBidOrders[0];
-    const availAmount = roundLotSize(coinName, amount);
+    const availAmount = floorLotSize(coinName, amount);
     // Must not bid higher than this rate in order to get target profit margin
     const maxBidRateLimit = askRate * (1 - profitMargin);
     // Calculate amount that will give average bid rate lower than or equal maxBidRateLimit
