@@ -64,6 +64,11 @@ export default {
     bitkubSymbol: 'THB_NEAR',
     binanceSymbol: 'NEARUSDT',
   },
+  '1INCH': {
+    trade: true,
+    bitkubSymbol: 'THB_1INCH',
+    binanceSymbol: '1INCHUSDT',
+  },
   USDT: {
     trade: false,
     bitkubSymbol: 'THB_USDT',
