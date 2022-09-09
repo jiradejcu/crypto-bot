@@ -32,6 +32,7 @@ async function priceDiff(trackedCoin) {
   console.log('Top 20 Bitkub Symbol by Volume', topVolumeBitkubSymbol);
 
   Object.keys(trackedCoin).forEach(async (coinName) => {
+    console.log(`Processing: ${coinName}`);
     const coin = trackedCoin[coinName];
     const { bitkubSymbol, binanceSymbol } = coin;
     if (!bitkubSymbol || !binanceSymbol) return;
@@ -74,16 +75,15 @@ async function priceDiff(trackedCoin) {
         delete coin.priceDiffTimeout;
       }, priceDiffTimeout);
       notify({
-        message: `[${prefix}] ${coinName}\nbitkub: ${bitkubLowestAsk.toFixed(thbPrecision)} ${
-          isBitkubPremium ? '>' : '<'
-        } binance: ${binanceLowestAskThb.toFixed(thbPrecision)}\ndiff: ${pdiff.toFixed(
-          2,
-        )}%, USDT rate: ${USDTTHB}\nvolume: ${bitkubTicket[bitkubSymbol].quoteVolume.toLocaleString(
-          undefined,
-          {
-            maximumFractionDigits: 0,
-          },
-        )} THB`,
+        message: `[${prefix}] ${coinName}\nbitkub: ${bitkubLowestAsk.toFixed(thbPrecision)} ${isBitkubPremium ? '>' : '<'
+          } binance: ${binanceLowestAskThb.toFixed(thbPrecision)}\ndiff: ${pdiff.toFixed(
+            2,
+          )}%, USDT rate: ${USDTTHB}\nvolume: ${bitkubTicket[bitkubSymbol].quoteVolume.toLocaleString(
+            undefined,
+            {
+              maximumFractionDigits: 0,
+            },
+          )} THB`,
       });
     }
   });
