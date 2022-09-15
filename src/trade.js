@@ -196,7 +196,8 @@ function getTickSize(coinName) {
   }
   const { coinInfo } = getState(coinName);
   const filter = coinInfo.filters.find((filter) => filter.filterType === 'PRICE_FILTER');
-  return filter.tickSize * USDTHB;
+  const tickStep = coinInfo.tickStep ? coinInfo.tickStep : 1;
+  return tickStep * filter.tickSize * USDTHB;
 }
 
 async function checkOrderMatchQueue(coinName) {
