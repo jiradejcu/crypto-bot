@@ -191,12 +191,12 @@ function getMinNotional(coinName) {
 }
 
 function getTickSize(coinName) {
-  if (isBitkubPremium) {
-    return trackedCoin[coinName].tickSize ? trackedCoin[coinName].tickSize : 0.01;
-  }
   const { coinInfo } = getState(coinName);
-  const filter = coinInfo.filters.find((filter) => filter.filterType === 'PRICE_FILTER');
   const tickStep = coinInfo.tickStep ? coinInfo.tickStep : 1;
+  if (isBitkubPremium) {
+    return tickStep * (trackedCoin[coinName].tickSize ? trackedCoin[coinName].tickSize : 0.01);
+  }
+  const filter = coinInfo.filters.find((filter) => filter.filterType === 'PRICE_FILTER');
   return tickStep * filter.tickSize * USDTHB;
 }
 
