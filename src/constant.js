@@ -65,7 +65,7 @@ export default {
     binanceSymbol: 'NEARUSDT',
   },
   '1INCH': {
-    trade: true,
+    trade: false,
     bitkubSymbol: 'THB_1INCH',
     binanceSymbol: '1INCHUSDT',
   },
