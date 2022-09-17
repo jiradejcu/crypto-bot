@@ -191,11 +191,11 @@ function getMinNotional(coinName) {
 }
 
 function getTickSize(coinName) {
-  const { coinInfo } = getState(coinName);
-  const tickStep = coinInfo.tickStep ? coinInfo.tickStep : 1;
+  const tickStep = trackedCoin[coinName].tickSize ? trackedCoin[coinName].tickSize : 1;
   if (isBitkubPremium) {
     return tickStep * (trackedCoin[coinName].tickSize ? trackedCoin[coinName].tickSize : 0.01);
   }
+  const { coinInfo } = getState(coinName);
   const filter = coinInfo.filters.find((filter) => filter.filterType === 'PRICE_FILTER');
   return tickStep * filter.tickSize * USDTHB;
 }
