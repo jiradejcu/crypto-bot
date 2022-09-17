@@ -69,6 +69,11 @@ export default {
     bitkubSymbol: 'THB_1INCH',
     binanceSymbol: '1INCHUSDT',
   },
+  GLM: {
+    trade: false,
+    bitkubSymbol: 'THB_GLM',
+    binanceSymbol: 'GLMBUSD',
+  },
   USDT: {
     trade: false,
     bitkubSymbol: 'THB_USDT',
