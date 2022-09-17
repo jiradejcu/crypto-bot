@@ -32,8 +32,10 @@ console.log('crypto-bot running:');
   try {
     startAuditor();
     const bitkubWallet = await getBitkubWallet();
+    console.log('Bitkub Wallet:', bitkubWallet);
     const bitkubSymbols = await getBitkubSymbols();
     const binanceWallet = await getBinanceWallet();
+    console.log('Binance Wallet:', binanceWallet);
     const binanceExchangeInfo = await getBinanceExchangeInfo();
 
     Object.keys(trackedCoin).forEach((coinName) => {
