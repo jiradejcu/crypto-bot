@@ -53,6 +53,7 @@ export default {
     bitkubSymbol: 'THB_LUNA',
     binanceSymbol: 'LUNCBUSD',
     tickSize: 0.0001,
+    tickStep: 0,
   },
   UNI: {
     trade: false,
