@@ -98,3 +98,5 @@ docker/db
 
 # swagger spec
 swaggerspec/*.inc.yaml
+
+.env
